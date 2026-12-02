@@ -5,6 +5,8 @@
 
 Welcome to the official web application for **RAZO DIAMONDS**, an ultra-luxury bespoke haute joaillerie atelier founded by Ajsal Azeez in Kozhikode (Calicut), Kerala. Engineered for connoisseurs of natural, ethically sourced diamonds and fine hallmarked precious metals.
 
+Your site is live at https://anfas-kk.github.io/Razo_webpage/
+
 ---
 
 ## 💎 Table of Contents

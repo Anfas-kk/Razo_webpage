@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, X, Search } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 import { smoothScrollToY, useScrollLock } from '../utils/scroll';
 
 export default function Header({
@@ -116,7 +117,7 @@ export default function Header({
               aria-label="RAZO DIAMONDS Home"
             >
               <img
-                src="/assets/razo_logo_transparent.webp"
+                src={assetUrl('/assets/razo_logo_transparent.webp')}
                 alt="RAZO DIAMONDS"
                 width={642}
                 height={404}

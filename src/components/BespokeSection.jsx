@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Calendar, CheckCircle2, ArrowRight, Gem } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 import { useRevealOnScroll } from '../utils/scroll';
 
 export default function BespokeSection({ onOpenConsultation }) {
@@ -20,8 +21,8 @@ export default function BespokeSection({ onOpenConsultation }) {
           <div id="razo-craft-visual" className="lg:col-span-6 reveal-fade-up craftsmanship-media">
             <div className="relative aspect-[4/3] rounded-3xl overflow-hidden border border-[#E5C99B]/30 shadow-2xl bg-[#120719]">
               <img
-                src="/assets/products/bespoke_commission_velvet.webp"
-                srcSet="/assets/products/bespoke_commission_velvet_800.webp 800w, /assets/products/bespoke_commission_velvet.webp 1200w"
+                src={assetUrl('/assets/products/bespoke_commission_velvet.webp')}
+                srcSet={`${assetUrl('/assets/products/bespoke_commission_velvet_800.webp')} 800w, ${assetUrl('/assets/products/bespoke_commission_velvet.webp')} 1200w`}
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 width={1200}
                 height={896}

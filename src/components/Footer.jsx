@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, ArrowUp } from 'lucide-react';
 import { BRAND_INFO } from '../data/products';
+import { assetUrl } from '../utils/assetUrl';
 import { smoothScrollToY } from '../utils/scroll';
 
 export default function Footer({
@@ -125,7 +126,7 @@ export default function Footer({
           <div className="lg:col-span-4 space-y-4 footer-brand-col">
             <div className="flex items-center gap-3 footer-brand-header">
               <img 
-                src="/assets/razo_logo_transparent.webp" 
+                src={assetUrl('/assets/razo_logo_transparent.webp')} 
                 alt="RAZO DIAMONDS" 
                 width={642}
                 height={404}

@@ -1,0 +1,357 @@
+{
+  "BRAND_INFO": {
+    "name": "RAZO DIAMONDS",
+    "tagline": "More Than a Jewel, A Story",
+    "philosophy": "Minimal Weight, Maximum Brilliance",
+    "founder": "Ajsal Azeez",
+    "role": "Founder & Director",
+    "email": "razodiamondsllp@gmail.com",
+    "website": "RAZODIAMONDS.IN",
+    "phone": "+91 98470 00000",
+    "whatsapp": "+919847000000",
+    "address": {
+      "line1": "2nd Floor, PK Commercial Complex",
+      "line2": "61/855, Cherooty Rd, Mananchira",
+      "city": "Kozhikode",
+      "state": "Kerala",
+      "pincode": "673032",
+      "country": "India"
+    },
+    "certifications": [
+      "GIA Certified",
+      "IGI Certified",
+      "100% Conflict-Free",
+      "Hallmarked 18K/22K Gold"
+    ]
+  },
+  "CATEGORIES": [
+    {
+      "id": "all",
+      "name": "All Creations"
+    },
+    {
+      "id": "rings",
+      "name": "Solitaire & Rings"
+    },
+    {
+      "id": "necklaces",
+      "name": "Necklaces & Pendants"
+    },
+    {
+      "id": "earrings",
+      "name": "Earrings & Bangles"
+    },
+    {
+      "id": "mookuthi",
+      "name": "Bespoke Mookuthi (Nose Pins)"
+    },
+    {
+      "id": "custom",
+      "name": "Rare Gemstone Bespoke"
+    }
+  ],
+  "PRODUCTS": [
+    {
+      "id": "solitaire-celestial",
+      "sku": "RZ-RNG-001",
+      "name": "The Celestial Solitaire Diamond Ring",
+      "category": "rings",
+      "subtitle": "Four-Prong Floating Brilliant Solitaire",
+      "price": "₹ 1,85,000",
+      "usdPrice": "$ 2,240",
+      "image": "/assets/products/razo_solitaire_ring.webp",
+      "heroImage": "/assets/products/razo_solitaire_ring.webp",
+      "macroImage": "/assets/products/razo_solitaire_ring.webp",
+      "gallery": [
+        "/assets/products/solitaire_view_1.webp",
+        "/assets/products/solitaire_view_2.webp",
+        "/assets/products/solitaire_view_3.webp",
+        "/assets/products/solitaire_view_4.webp",
+        "/assets/products/solitaire_view_5.webp"
+      ],
+      "description": "Conceived under our core philosophy 'Minimal Weight, Maximum Brilliance'. An ethically mined round brilliant solitaire diamond elevated on micro-knife edge platinum prongs, engineered to maximize light refraction from every zenith.",
+      "specs": {
+        "metal": "950 Platinum / 18K White Gold",
+        "diamondWeight": "1.02 CT",
+        "clarity": "VVS1 Flawless",
+        "color": "D (Colorless)",
+        "cut": "Hearts & Arrows Ideal Cut",
+        "grossWeight": "2.840 GM",
+        "certification": "GIA Certified #6392014"
+      },
+      "featured": true,
+      "tag": "Hero Signature"
+    },
+    {
+      "id": "amethyst-wing-lr179",
+      "sku": "LR179",
+      "name": "Heart Amethyst Wing Bypass Ring",
+      "category": "rings",
+      "subtitle": "Deep Royal Violet Amethyst with Pavé Diamond Halos",
+      "price": "₹ 74,500",
+      "usdPrice": "$ 895",
+      "image": "/assets/products/razo_amethyst_ring.webp",
+      "heroImage": "/assets/products/razo_amethyst_ring.webp",
+      "description": "An evocative heart-cut natural royal amethyst nestled between celestial pavé diamond wing bypass arches. Crafted for timeless poetic charm with minimal gold weight.",
+      "specs": {
+        "metal": "18K Rose Gold",
+        "grossWeight": "1.623 GM",
+        "netWeight": "1.312 GM",
+        "diamondWeight": "0.12 CT",
+        "gemstoneWeight": "1.443 CT (Natural Amethyst)",
+        "certification": "IGI Authenticated"
+      },
+      "featured": true,
+      "tag": "Bespoke Ring"
+    },
+    {
+      "id": "sapphire-butterfly-ring",
+      "sku": "RZ-RNG-088",
+      "name": "Azure Butterfly Marquise Sapphire Ring",
+      "category": "rings",
+      "subtitle": "Twin Royal Blue Sapphires with Pavé Diamond Heart",
+      "price": "₹ 98,000",
+      "usdPrice": "$ 1,180",
+      "image": "/assets/products/razo_sapphire_ring.webp",
+      "description": "Handcrafted sculpted 18K rose gold bypass holding twin marquise cornflower blue sapphires fluttering beside an accented diamond heart cluster.",
+      "specs": {
+        "metal": "18K Rose Gold",
+        "diamondWeight": "0.18 CT VVS-VS",
+        "gemstoneWeight": "0.86 CT Natural Ceylon Blue Sapphires",
+        "grossWeight": "2.410 GM",
+        "certification": "GIA Coloured Stone Certified"
+      },
+      "featured": false,
+      "tag": "Romantic Luxury"
+    },
+    {
+      "id": "heirloom-grand-suite",
+      "sku": "RZ-NCK-701",
+      "name": "The Imperial Cascade Diamond Choker Suite",
+      "category": "necklaces",
+      "subtitle": "High Jewelry Tiered Diamond Fringe with Matching Ear Drops",
+      "price": "₹ 8,90,000",
+      "usdPrice": "$ 10,750",
+      "image": "/assets/products/razo_imperial_choker.webp",
+      "description": "A monumental bridal masterwork. Delicate knife-edge diamond fringes cascading from a geometric lozenge medallion, engineered with featherlight ergonomic balance.",
+      "specs": {
+        "metal": "18K Two-Tone Rose & White Gold",
+        "diamondWeight": "5.45 CT (Round Brilliants & Fancy Cuts)",
+        "clarity": "VVS-VS Top Wesselton",
+        "color": "E-F",
+        "grossWeight": "38.20 GM",
+        "certification": "IGI Sealed & Certified"
+      },
+      "featured": true,
+      "tag": "Haute Joaillerie"
+    },
+    {
+      "id": "sunburst-sapphire-pendant",
+      "sku": "RZ-PDT-302",
+      "name": "Cosmic Sunburst Sapphire & Diamond Medallion",
+      "category": "necklaces",
+      "subtitle": "Radiating Diamond Rays with Midnight Blue Sapphire Core",
+      "price": "₹ 1,42,000",
+      "usdPrice": "$ 1,720",
+      "image": "/assets/products/razo_sunburst_pendant.webp",
+      "description": "The celestial morph asset of RAZO DIAMONDS. Multi-tiered tapered rays set with brilliant diamonds exploding in 360-degree radial brilliance around a deep midnight sapphire.",
+      "specs": {
+        "metal": "18K Yellow Gold / Platinum Tines",
+        "diamondWeight": "1.15 CT",
+        "gemstoneWeight": "0.95 CT Midnight Blue Sapphire",
+        "grossWeight": "6.85 GM",
+        "chain": "Adjustable 18K Venetian Box Chain Included",
+        "certification": "GIA Certified"
+      },
+      "featured": true,
+      "tag": "Hero Morph Creation"
+    },
+    {
+      "id": "emerald-cascade-necklace",
+      "sku": "RZ-NCK-405",
+      "name": "Verdant Dewdrop Emerald & Diamond Y-Necklace",
+      "category": "necklaces",
+      "subtitle": "Zambian Pear Emerald Droplets on Rose Gold Lattice",
+      "price": "₹ 2,35,000",
+      "usdPrice": "$ 2,840",
+      "image": "/assets/products/razo_emerald_necklace.webp",
+      "description": "Modernist geometric frames carrying vibrant pear emerald dewdrops suspended from articulated diamond links. A pristine example of minimal weight with commanding grace.",
+      "specs": {
+        "metal": "18K Rose Gold",
+        "diamondWeight": "1.42 CT",
+        "gemstoneWeight": "2.10 CT Zambian Emeralds",
+        "grossWeight": "12.30 GM",
+        "certification": "IGI Certified"
+      },
+      "featured": false,
+      "tag": "Rare Emerald"
+    },
+    {
+      "id": "mookuthi-teardrop-emerald",
+      "sku": "MK-EMR-09",
+      "name": "The Malabar Mookuthikothi Emerald Nose Piece",
+      "category": "mookuthi",
+      "subtitle": "Bespoke Kerala Heritage Teardrop Emerald with Graduated Diamond Arc",
+      "price": "₹ 48,000",
+      "usdPrice": "$ 580",
+      "image": "/assets/products/razo_mookuthi_emerald.webp",
+      "description": "A signature bespoke celebration of Kerala's royal Mookuthi tradition. A vivid teardrop Colombian emerald cradled inside sculpted gold scrollwork, flanked by an arch of 5 graduated marquise diamonds.",
+      "specs": {
+        "metal": "18K Yellow Gold (Hypoallergenic Stem)",
+        "diamondWeight": "0.19 CT",
+        "gemstoneWeight": "0.45 CT Pear Colombian Emerald",
+        "grossWeight": "1.150 GM",
+        "closure": "Screw / Push Pin Custom Fitting",
+        "certification": "RAZO Atelier Authenticity Card"
+      },
+      "featured": true,
+      "tag": "Atelier Heritage"
+    },
+    {
+      "id": "mookuthi-temple-crest",
+      "sku": "MK-TMP-14",
+      "name": "Temple Crest Ruby & Diamond Mookuthi",
+      "category": "mookuthi",
+      "subtitle": "Pigeon Blood Ruby Pinnacle with Scalloped Pavé Diamond Petals",
+      "price": "₹ 52,500",
+      "usdPrice": "$ 635",
+      "image": "/assets/products/razo_mookuthi_ruby.webp",
+      "description": "Royal temple architecture translated into delicate facial couture. Centered with a vivid natural ruby crown over an ornate filigree cluster of 7 brilliant-cut diamonds.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "grossWeight": "1.440 GM",
+        "netWeight": "1.386 GM",
+        "diamondWeight": "0.21 CT",
+        "gemstoneWeight": "0.06 CT (Natural Burmese Ruby)",
+        "certification": "IGI Hallmarked"
+      },
+      "featured": true,
+      "tag": "Bespoke Icon"
+    },
+    {
+      "id": "mookuthi-blossom-ruby",
+      "sku": "MK-BLS-07",
+      "name": "Royal Lotus Ruby & Diamond Nose Stud",
+      "category": "mookuthi",
+      "subtitle": "Octagonal Diamond Halo Enclosing a Vivid Crimson Ruby",
+      "price": "₹ 34,000",
+      "usdPrice": "$ 410",
+      "image": "/assets/products/razo_mookuthi_lotus.webp",
+      "description": "Compact brilliance at just 0.77 grams. A radiant central ruby encircled by eight sparkling round diamonds in micro-prong settings.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "grossWeight": "0.770 GM",
+        "netWeight": "0.756 GM",
+        "diamondWeight": "0.07 CT",
+        "gemstoneWeight": "0.00 CT Accents",
+        "certification": "Hallmarked 750"
+      },
+      "featured": false,
+      "tag": "Featherlight"
+    },
+    {
+      "id": "mookuthi-trinity-marquise",
+      "sku": "MK-TRN-10",
+      "name": "Trinity Marquise Emerald Diamond Nose Pin",
+      "category": "mookuthi",
+      "subtitle": "Tri-Leaf Emerald Marquise with Bezel Diamond Core",
+      "price": "₹ 41,500",
+      "usdPrice": "$ 500",
+      "image": "/assets/products/razo_mookuthi_trinity.webp",
+      "description": "Three deep forest green marquise emeralds bloom outward from a bezel-set brilliant diamond core, interspersed with micro-diamond accents.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "grossWeight": "1.080 GM",
+        "netWeight": "1.032 GM",
+        "diamondWeight": "0.09 CT",
+        "gemstoneWeight": "0.15 CT (Natural Emeralds)",
+        "certification": "RAZO Certificate"
+      },
+      "featured": false,
+      "tag": "Kerala Custom"
+    },
+    {
+      "id": "petal-stud-earrings",
+      "sku": "RZ-EAR-108",
+      "name": "Blossom Heart Gold & Diamond Studs",
+      "category": "earrings",
+      "subtitle": "Sweeping Yellow Gold Petal Silhouette with Diamond Ribbon",
+      "price": "₹ 58,000",
+      "usdPrice": "$ 700",
+      "image": "/assets/products/razo_petal_earrings.webp",
+      "description": "Flowing asymmetrical heart petal silhouettes in mirror-polished 18k yellow gold, kissed by a graduated ribbon of round brilliant diamonds.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "diamondWeight": "0.16 CT",
+        "grossWeight": "3.20 GM",
+        "fastening": "Secure Push Back with Double Notch",
+        "certification": "IGI Certified"
+      },
+      "featured": false,
+      "tag": "Daily Brilliance"
+    },
+    {
+      "id": "bangle-heart-br00001",
+      "sku": "BR00001",
+      "name": "The Sovereign Heart Charm Diamond Bangle",
+      "category": "earrings",
+      "subtitle": "Contoured Gold Cuff with Diamond Floral Heart Medallion",
+      "price": "₹ 1,18,000",
+      "usdPrice": "$ 1,425",
+      "image": "/assets/products/razo_bangle_heart.webp",
+      "description": "Sculpted oval bypass cuff centered with an openwork heart emblem holding a five-petal diamond blossom inside. Lightweight structural engineering with rigid durability.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "grossWeight": "5.504 GM",
+        "netWeight": "5.482 GM",
+        "diamondWeight": "0.11 CT",
+        "size": "2.3 Indian Bangle Sizing (Customizable)",
+        "certification": "Hallmarked 750 / IGI"
+      },
+      "featured": true,
+      "tag": "Bestseller Bangle"
+    },
+    {
+      "id": "bangle-pave-lattice",
+      "sku": "RZ-BNG-204",
+      "name": "Symmetric Pavé Diamond Double-Bar Kadas",
+      "category": "earrings",
+      "subtitle": "Pair of Twin-Rail Geometric Diamond Cluster Bangles",
+      "price": "₹ 2,45,000",
+      "usdPrice": "$ 2,960",
+      "image": "/assets/products/razo_bangle_pave.webp",
+      "description": "Twin linear parallel gold bars punctuated with quadruple-diamond cluster stations. Modern geometric minimalism built for layered stacking.",
+      "specs": {
+        "metal": "18K Yellow Gold",
+        "diamondWeight": "1.35 CT Pair",
+        "grossWeight": "16.80 GM (Pair)",
+        "closure": "Hidden Side Hinge with Safety Catch",
+        "certification": "GIA Batch Tested"
+      },
+      "featured": false,
+      "tag": "Stackable Icon"
+    }
+  ],
+  "BRAND_PROMISES": [
+    {
+      "icon": "ShieldCheck",
+      "title": "Certified Authenticity (GIA/IGI)",
+      "desc": "Every solitaire and prominent gemstone carries official independent certification with laser-inscribed girdle verification."
+    },
+    {
+      "icon": "Sparkles",
+      "title": "Ethically Sourced Diamonds",
+      "desc": "100% Kimberley Process compliant natural and lab-bespoke gemstones mined under fair trade labor practices."
+    },
+    {
+      "icon": "Gem",
+      "title": "Bespoke Craftsmanship",
+      "desc": "Custom-cut stones, hand-drawn design cadenzas, and micro-claw prongs engineered in our Kozhikode atelier."
+    },
+    {
+      "icon": "Clock",
+      "title": "Lifetime Care & Warranty",
+      "desc": "Complimentary ultrasonic spa cleaning, annual prong tightening, and lifetime buyback & upgrade guarantees."
+    }
+  ]
+}

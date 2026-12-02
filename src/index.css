@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --purple-deep: #1A0A26;
+    --purple-aubergine: #120719;
+    --gold-champagne: #E5C99B;
+    --ivory-soft: #F6F1E8;
+    --mauve-muted: #8D7A91;
+  }
+
+  html {
+    /* Let GSAP ScrollTrigger & programmatic smooth scroll helpers own interpolation without double-easing */
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: #120719;
+    color: #F6F1E8;
+    font-family: 'Inter', sans-serif;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Refined luxury scrollbar */
+  ::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #120719;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2D143E;
+    border-radius: 2px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #E5C99B;
+  }
+}
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+}
+
+.font-cinzel {
+  font-family: 'Cinzel', serif;
+}
+
+/* Luxury hairline borders & subtle gold accents */
+.border-gold-hairline {
+  border-color: rgba(229, 201, 155, 0.22);
+}
+
+.border-gold-hover:hover {
+  border-color: rgba(229, 201, 155, 0.6);
+}
+
+.gold-glass {
+  background: rgba(26, 10, 38, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(229, 201, 155, 0.18);
+}
+
+/* Subtle link underline animation */
+.hover-gold-line {
+  position: relative;
+  display: inline-block;
+}
+
+.hover-gold-line::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0%;
+  height: 1px;
+  background-color: #E5C99B;
+  transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-gold-line:hover::after {
+  width: 100%;
+}
+
+/* Performant GPU-composited scroll reveal animations (IntersectionObserver) */
+.reveal-fade-up {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-fade-up.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* Stagger support for child cards */
+.reveal-stagger>* {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-stagger.is-revealed>* {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-stagger.is-revealed>*:nth-child(1) {
+  transition-delay: 0.03s;
+}
+
+.reveal-stagger.is-revealed>*:nth-child(2) {
+  transition-delay: 0.08s;
+}
+
+.reveal-stagger.is-revealed>*:nth-child(3) {
+  transition-delay: 0.13s;
+}
+
+.reveal-stagger.is-revealed>*:nth-child(4) {
+  transition-delay: 0.18s;
+}
+
+.reveal-stagger.is-revealed>*:nth-child(5) {
+  transition-delay: 0.23s;
+}
+
+.reveal-stagger.is-revealed>*:nth-child(6) {
+  transition-delay: 0.28s;
+}
+
+/* Subtle modal & drawer fade-in */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Honor reduced motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+
+  .reveal-fade-up,
+  .reveal-stagger>* {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .animate-fade-in,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+}

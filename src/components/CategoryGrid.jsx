@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { PRODUCTS } from '../data/products';
+import { assetUrl } from '../utils/assetUrl';
 import { useRevealOnScroll } from '../utils/scroll';
 
 export default function CategoryGrid({ onSelectCategory, onSelectProduct }) {
@@ -9,31 +10,31 @@ export default function CategoryGrid({ onSelectCategory, onSelectProduct }) {
     {
       id: "rings",
       title: "RINGS",
-      image: "/assets/products/category_rings_hd.webp",
+      image: assetUrl("/assets/products/category_rings_hd.webp"),
       product: PRODUCTS[0]
     },
     {
       id: "earrings",
       title: "EARRINGS",
-      image: "/assets/products/category_earrings_hd.webp",
+      image: assetUrl("/assets/products/category_earrings_hd.webp"),
       product: PRODUCTS[10]
     },
     {
       id: "necklaces",
       title: "NECKLACES",
-      image: "/assets/products/category_necklaces_hd.webp",
+      image: assetUrl("/assets/products/category_necklaces_hd.webp"),
       product: PRODUCTS[5]
     },
     {
       id: "bracelets",
       title: "BRACELETS",
-      image: "/assets/products/category_bracelets_hd.webp",
+      image: assetUrl("/assets/products/category_bracelets_hd.webp"),
       product: PRODUCTS[11]
     },
     {
       id: "bridal",
       title: "BRIDAL",
-      image: "/assets/products/category_bridal_hd.webp",
+      image: assetUrl("/assets/products/category_bridal_hd.webp"),
       product: PRODUCTS[3]
     }
   ];

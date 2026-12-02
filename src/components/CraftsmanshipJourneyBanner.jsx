@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { assetUrl } from '../utils/assetUrl';
 import { useRevealOnScroll } from '../utils/scroll';
 
 export default function CraftsmanshipJourneyBanner({ onExploreCollections }) {
@@ -28,8 +29,8 @@ export default function CraftsmanshipJourneyBanner({ onExploreCollections }) {
       >
         <img
           id="razo-craftsmanship-img"
-          src="/assets/craftsmanship_journey_banner_clean.webp"
-          srcSet="/assets/craftsmanship_journey_banner_1024.webp 1024w, /assets/craftsmanship_journey_banner_clean.webp 1920w"
+          src={assetUrl('/assets/craftsmanship_journey_banner_clean.webp')}
+          srcSet={`${assetUrl('/assets/craftsmanship_journey_banner_1024.webp')} 1024w, ${assetUrl('/assets/craftsmanship_journey_banner_clean.webp')} 1920w`}
           sizes="100vw"
           width={1920}
           height={1080}

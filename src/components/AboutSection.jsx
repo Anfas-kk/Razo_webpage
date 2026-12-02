@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { Sparkles } from 'lucide-react';
 import { BRAND_INFO } from '../data/products';
+import { assetUrl } from '../utils/assetUrl';
 import { prefersReducedMotion, useRevealOnScroll } from '../utils/scroll';
 
 export default function AboutSection() {
@@ -132,7 +133,7 @@ export default function AboutSection() {
             >
               <video
                 ref={videoRef}
-                src="/assets/story/VN20261202_154911.mp4"
+                src={assetUrl('/assets/story/VN20261202_154911.mp4')}
                 autoPlay
                 loop
                 muted

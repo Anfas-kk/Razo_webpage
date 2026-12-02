@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown } from 'lucide-react';
+import { assetUrl } from '../utils/assetUrl';
 import { prefersReducedMotion, smoothScrollToY, scrollToElementById } from '../utils/scroll';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -62,7 +63,7 @@ export default function CinematicMasterExperience({
       const numStr = String(i).padStart(3, '0');
       img.decoding = 'async';
       if (i < 12) img.fetchPriority = 'high';
-      img.src = `/assets/master_film_frames/frame_${numStr}.webp`;
+      img.src = assetUrl(`/assets/master_film_frames/frame_${numStr}.webp`);
       img.onload = onSingleLoad;
       img.onerror = onSingleLoad;
       imgs.push(img);

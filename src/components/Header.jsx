@@ -75,29 +75,35 @@ export default function Header({
     }
   };
 
+  const isHomeTop = currentView === 'home' && !scrolled;
+
   return (
     <header
       id="razo-header"
-      className={`sticky top-0 z-50 w-full backdrop-blur-md border-b transition-colors duration-300 site-header ${
-        scrolled
-          ? 'bg-[#120719]/85 border-[#E5C99B]/25 shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
-          : 'bg-[#120719]/20 border-[#E5C99B]/20'
+      className={`${
+        currentView === 'home' ? 'fixed top-0 left-0 right-0 lg:sticky' : 'sticky top-0'
+      } z-50 w-full transition-colors duration-300 site-header ${
+        isHomeTop
+          ? 'bg-transparent border-b border-transparent lg:backdrop-blur-md lg:bg-[#120719]/20 lg:border-[#E5C99B]/20'
+          : scrolled
+            ? 'backdrop-blur-md bg-[#120719]/85 border-b border-[#E5C99B]/25 shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
+            : 'backdrop-blur-md bg-[#120719]/20 border-b border-[#E5C99B]/20'
       }`}
     >
 
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 site-header-inner">
-        <div className="flex items-center justify-between h-20 site-header-row">
+        <div className="flex items-center justify-between h-16 sm:h-20 site-header-row">
 
           {/* Left: Mobile Menu Trigger & Logo */}
           <div className="flex items-center gap-3 sm:gap-4 site-header-left">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden text-[#F6F1E8] hover:text-[#E5C99B] p-1.5 rounded-lg border border-[#E5C99B]/20 mobile-menu-toggle cursor-pointer"
+              className="lg:hidden text-[#F6F1E8]/90 hover:text-[#E5C99B] p-1.5 -ml-1.5 transition-colors mobile-menu-toggle cursor-pointer"
               aria-label="Toggle menu"
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-6 h-6" strokeWidth={1.5} /> : <Menu className="w-6 h-6" strokeWidth={1.5} />}
             </button>
 
             <a
@@ -121,22 +127,23 @@ export default function Header({
                 alt="RAZO DIAMONDS"
                 width={642}
                 height={404}
-                fetchPriority="high"
+                fetchpriority="high"
                 decoding="async"
-                className="h-10 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105 site-logo-image drop-shadow-[0_2px_12px_rgba(229,201,155,0.2)]"
+                className="h-9 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105 site-logo-image drop-shadow-[0_2px_12px_rgba(229,201,155,0.2)]"
               />
             </a>
           </div>
 
           {/* Right: Actions (Search) */}
           <div className="flex items-center gap-3 sm:gap-4 site-header-actions">
+            <span className="lg:hidden w-[1px] h-6 bg-[#E5C99B]/25" aria-hidden="true" />
             <button
               onClick={onOpenSearch}
-              className="p-2 text-[#F6F1E8]/80 hover:text-[#E5C99B] transition-colors site-search-btn cursor-pointer"
+              className="p-2 text-[#F6F1E8]/85 hover:text-[#E5C99B] transition-colors site-search-btn cursor-pointer"
               title="Search Creations"
               aria-label="Search Creations"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-5 h-5 sm:w-4 sm:h-4" strokeWidth={1.5} />
             </button>
           </div>
 

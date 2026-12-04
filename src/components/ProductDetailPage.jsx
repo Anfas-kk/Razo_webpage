@@ -152,7 +152,7 @@ export default function ProductDetailPage({
                 width={1200}
                 height={1200}
                 loading="eager"
-                fetchPriority="high"
+                fetchpriority="high"
                 decoding="async"
                 className="w-full h-full object-cover object-center scale-[0.94] transition-all duration-700 pdp-main-img"
               />

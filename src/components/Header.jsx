@@ -31,7 +31,11 @@ export default function Header({
 
   const navLinks = [
     { label: "Home", sectionId: "razo-hero" },
-    { label: "Products", categoryId: "all" },
+    { label: "Rings", categoryId: "rings" },
+    { label: "Necklaces", categoryId: "necklaces" },
+    { label: "Earrings & Bangles", categoryId: "earrings" },
+    { label: "Kerala Mookuthi", categoryId: "bridal" },
+    { label: "Bespoke Atelier", sectionId: "razo-craftsmanship" },
     { label: "Our Story", sectionId: "razo-our-story" },
     { label: "Our Promise", sectionId: "promise" },
     { label: "Contact", sectionId: "razo-contact" }

@@ -9,7 +9,7 @@ import {
   ArrowLeft,
   Sparkles
 } from 'lucide-react';
-import { BRAND_INFO } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 
 export default function ProductDetailPage({ 
   product, 
@@ -18,6 +18,7 @@ export default function ProductDetailPage({
   onOpenConsultation,
   onSelectCategory 
 }) {
+  const { categories } = useCatalog();
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState("Select Size");
   const [sizeDropdownOpen, setSizeDropdownOpen] = useState(false);
@@ -43,9 +44,10 @@ export default function ProductDetailPage({
 
   if (!product) return null;
 
-  const categoryLabel = product.category 
-    ? product.category.charAt(0).toUpperCase() + product.category.slice(1) 
-    : "Rings";
+  const categoryMatch = categories.find((c) => c.id === product.category);
+  const categoryLabel = categoryMatch?.name || (product.category
+    ? product.category.charAt(0).toUpperCase() + product.category.slice(1)
+    : "Rings");
 
   const displayTitle = product.name === "The Celestial Solitaire Diamond Ring" 
     ? "The Solitaire" 

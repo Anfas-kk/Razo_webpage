@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Eye, MessageCircle, ArrowRight, ChevronLeft, ChevronRight, Heart, Sparkles } from 'lucide-react';
-import { PRODUCTS, BRAND_INFO } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useRevealOnScroll } from '../utils/scroll';
 
 export default function ProductGrid({ 
@@ -8,13 +8,14 @@ export default function ProductGrid({
   onOpenConsultation,
   onExploreAll
 }) {
+  const { products: PRODUCTS, brandInfo: BRAND_INFO } = useCatalog();
   const [currency, setCurrency] = useState('INR'); // 'INR' | 'USD'
   const scrollContainerRef = useRef(null);
   const sectionRef = useRef(null);
 
   useRevealOnScroll(sectionRef);
 
-  // Exactly 8 products for this curated single-line carousel
+  // Curated single-line carousel (up to 8 products)
   const topSellingProducts = PRODUCTS.slice(0, 8);
 
   const scrollLeft = () => {
@@ -189,7 +190,7 @@ export default function ProductGrid({
                 <div className="pt-3 border-t border-[#E5C99B]/15 flex items-center justify-between">
                   <div>
                     <span className="font-cinzel font-bold text-xs sm:text-sm text-[#E5C99B]">
-                      {currency === 'INR' ? product.price : product.usdPrice}
+                      {(currency === 'INR' ? product.price : (product.usdPrice || product.price)) || product.sku}
                     </span>
                   </div>
 

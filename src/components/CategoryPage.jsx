@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { smoothScrollToY, useRevealOnScroll } from '../utils/scroll';
 
 export default function CategoryPage({
@@ -9,6 +9,7 @@ export default function CategoryPage({
   onSelectProduct,
   onOpenConsultation
 }) {
+  const { categories: catalogCategories, products: PRODUCTS } = useCatalog();
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [sortBy, setSortBy] = useState("featured");
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
@@ -20,76 +21,46 @@ export default function CategoryPage({
     setActiveCategory(initialCategory);
   }, [initialCategory]);
 
-  const categories = [
-    {
-      id: "rings",
-      label: "Rings",
-      title: "RINGS",
-      tagline: "Made to hold a moment."
-    },
-    {
-      id: "earrings",
-      label: "Earrings",
-      title: "EARRINGS",
-      tagline: "Elegance that frames every glance."
-    },
-    {
-      id: "necklaces",
-      label: "Necklaces",
-      title: "NECKLACES",
-      tagline: "Cascading light from morning to night."
-    },
-    {
-      id: "bracelets",
-      label: "Bracelets",
-      title: "BRACELETS",
-      tagline: "A timeless rhythm around your wrist."
-    },
-    {
-      id: "bridal",
-      label: "Bridal",
-      title: "BRIDAL",
-      tagline: "Crafted for a lifetime of devotion."
-    }
-  ];
+  const categories = useMemo(() => {
+    return catalogCategories.map((cat) => ({
+      id: cat.id,
+      label: cat.name,
+      title: cat.title || cat.name?.toUpperCase(),
+      tagline: cat.tagline || `Curated ${cat.name} creations from the RAZO Atelier.`,
+    }));
+  }, [catalogCategories]);
 
   const currentCategoryInfo = useMemo(() => {
-    return categories.find(c => c.id === activeCategory) || categories[0];
-  }, [activeCategory]);
+    return categories.find(c => c.id === activeCategory) || categories[0] || {
+      id: activeCategory,
+      label: activeCategory,
+      title: String(activeCategory).toUpperCase(),
+      tagline: "Crafted for a lifetime of devotion."
+    };
+  }, [categories, activeCategory]);
 
   // Filter products by category
   const filteredProducts = useMemo(() => {
-    let prods = [];
-    if (activeCategory === "rings") {
-      prods = PRODUCTS.filter(p => p.category === "rings");
-    } else if (activeCategory === "necklaces") {
-      prods = PRODUCTS.filter(p => p.category === "necklaces");
-    } else if (activeCategory === "earrings") {
-      prods = PRODUCTS.filter(p => p.category === "earrings" && p.id.includes("ear"));
-    } else if (activeCategory === "bracelets") {
-      prods = PRODUCTS.filter(p => p.category === "earrings" && p.id.includes("bangle"));
-    } else if (activeCategory === "bridal") {
-      prods = PRODUCTS.filter(p => p.category === "mookuthi" || p.id.includes("suite"));
-    } else {
-      prods = PRODUCTS;
-    }
+    let prods = activeCategory === "all"
+      ? PRODUCTS
+      : PRODUCTS.filter(p => p.category === activeCategory);
 
     if (sortBy === "price-low") {
       return [...prods].sort((a, b) => {
-        const pA = parseInt(a.price.replace(/[^\d]/g, ''), 10) || 0;
-        const pB = parseInt(b.price.replace(/[^\d]/g, ''), 10) || 0;
+        const pA = parseInt(String(a.price || '').replace(/[^\d]/g, ''), 10) || 0;
+        const pB = parseInt(String(b.price || '').replace(/[^\d]/g, ''), 10) || 0;
         return pA - pB;
       });
     }
     if (sortBy === "price-high") {
       return [...prods].sort((a, b) => {
-        const pA = parseInt(a.price.replace(/[^\d]/g, ''), 10) || 0;
-        const pB = parseInt(b.price.replace(/[^\d]/g, ''), 10) || 0;
+        const pA = parseInt(String(a.price || '').replace(/[^\d]/g, ''), 10) || 0;
+        const pB = parseInt(String(b.price || '').replace(/[^\d]/g, ''), 10) || 0;
         return pB - pA;
       });
     }
     return prods;
-  }, [activeCategory, sortBy]);
+  }, [PRODUCTS, activeCategory, sortBy]);
 
   return (
     <div
@@ -300,7 +271,7 @@ export default function CategoryPage({
 
                     <div className="flex items-center justify-between gap-1.5 flex-wrap pt-2 border-t border-[#E5C99B]/10 text-[11px] sm:text-xs font-sans">
                       <span className="font-semibold text-[#E5C99B] tracking-normal sm:tracking-wider whitespace-nowrap">
-                        {product.price}
+                        {product.price || product.sku}
                       </span>
                       <span className="text-[8px] sm:text-[10px] uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#F6F1E8]/55 group-hover:text-[#E5C99B] transition-colors font-medium whitespace-nowrap">
                         View Details →

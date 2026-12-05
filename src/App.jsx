@@ -13,11 +13,21 @@ import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import BespokeModal from './components/BespokeModal';
 import SearchModal from './components/SearchModal';
-import { PRODUCTS } from './data/products';
+import AdminPanel from './components/admin/AdminPanel';
+import { useCatalog } from './context/CatalogContext';
 import { cancelSmoothScroll, scrollToElementById, smoothScrollToY, syncSmoothScroll, useSmoothScroll } from './utils/scroll';
 
+function checkIsAdminUrl() {
+  if (typeof window === 'undefined') return false;
+  const hash = (window.location.hash || '').toLowerCase();
+  const pathname = (window.location.pathname || '').toLowerCase().replace(/\/+$/, '');
+  return hash === '#admin' || hash.startsWith('#/admin') || pathname.endsWith('/admin');
+}
+
 export default function App() {
-  useSmoothScroll();
+  const { products: PRODUCTS, refreshCatalog } = useCatalog();
+  const [isAdminRoute, setIsAdminRoute] = useState(checkIsAdminUrl);
+  useSmoothScroll(!isAdminRoute);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [consultationModalOpen, setConsultationModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -30,6 +40,11 @@ export default function App() {
   const categoryScrollYRef = useRef(0);
   const currentViewRef = useRef(currentView);
   const activeCategoryRef = useRef(activeCategory);
+  const productsRef = useRef(PRODUCTS);
+
+  useEffect(() => {
+    productsRef.current = PRODUCTS;
+  }, [PRODUCTS]);
 
   useEffect(() => {
     currentViewRef.current = currentView;
@@ -39,13 +54,34 @@ export default function App() {
     activeCategoryRef.current = activeCategory;
   }, [activeCategory]);
 
-  // Seed initial history state on mount and support browser Back/Forward navigation
+  // Keep selectedProduct synced with live catalog edits
   useEffect(() => {
-    if (!window.history.state?.razoView) {
+    if (!selectedProduct) return;
+    const updated = PRODUCTS.find((p) => p.id === selectedProduct.id);
+    if (updated) {
+      setSelectedProduct(updated);
+    }
+  }, [PRODUCTS]);
+
+  // Seed initial history state on mount and support browser Back/Forward + Admin hash navigation
+  useEffect(() => {
+    const syncAdminRoute = () => {
+      const nextAdmin = checkIsAdminUrl();
+      setIsAdminRoute(nextAdmin);
+      if (!nextAdmin) {
+        refreshCatalog();
+      }
+    };
+
+    if (!checkIsAdminUrl() && !window.history.state?.razoView) {
       window.history.replaceState({ razoView: 'home' }, '');
     }
 
     const handlePopState = (e) => {
+      const nextAdmin = checkIsAdminUrl();
+      setIsAdminRoute(nextAdmin);
+      if (nextAdmin) return;
+
       cancelSmoothScroll();
       const state = e.state;
 
@@ -78,7 +114,8 @@ export default function App() {
       }
 
       if (state.razoView === 'product') {
-        const prod = PRODUCTS.find((p) => p.id === state.productId) || PRODUCTS[0];
+        const liveProducts = productsRef.current;
+        const prod = liveProducts.find((p) => p.id === state.productId) || liveProducts[0];
         setPreviousView(state.previousView || 'home');
         setSelectedProduct(prod);
         setCurrentView('product');
@@ -90,8 +127,12 @@ export default function App() {
     };
 
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+    window.addEventListener('hashchange', syncAdminRoute);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', syncAdminRoute);
+    };
+  }, [refreshCatalog]);
 
   const saveCurrentScroll = useCallback(() => {
     if (currentViewRef.current === 'home') {
@@ -202,6 +243,29 @@ export default function App() {
     }, 3200);
   };
 
+  const handleOpenAdmin = useCallback(() => {
+    cancelSmoothScroll();
+    setIsAdminRoute(true);
+    window.history.pushState({ razoView: 'admin' }, '', `${window.location.pathname}#/admin`);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const handleExitAdmin = useCallback(() => {
+    const basePath = window.location.pathname.replace(/\/admin\/?$/i, '') || '/';
+    setIsAdminRoute(false);
+    setCurrentView('home');
+    window.history.pushState({ razoView: 'home' }, '', basePath);
+    refreshCatalog();
+    requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      syncSmoothScroll(0);
+    });
+  }, [refreshCatalog]);
+
+  if (isAdminRoute) {
+    return <AdminPanel onBackToSite={handleExitAdmin} />;
+  }
+
   return (
     <div id="razo-home" className="min-h-screen bg-[#120719] text-[#F6F1E8] selection:bg-[#E5C99B] selection:text-[#120719] razo-site">
 
@@ -295,6 +359,7 @@ export default function App() {
         onOpenConsultation={() => setConsultationModalOpen(true)}
         onNavigateToSection={handleNavigateToSection}
         onSelectCategory={handleSelectCategory}
+        onOpenAdmin={handleOpenAdmin}
       />
 
       {/* Interactive Modals */}

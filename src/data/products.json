@@ -26,28 +26,39 @@
   },
   "CATEGORIES": [
     {
-      "id": "all",
-      "name": "All Creations"
-    },
-    {
       "id": "rings",
-      "name": "Solitaire & Rings"
-    },
-    {
-      "id": "necklaces",
-      "name": "Necklaces & Pendants"
+      "name": "Rings",
+      "title": "RINGS",
+      "tagline": "Made to hold a moment.",
+      "image": "/assets/products/category_rings_hd.webp"
     },
     {
       "id": "earrings",
-      "name": "Earrings & Bangles"
+      "name": "Earrings",
+      "title": "EARRINGS",
+      "tagline": "Elegance that frames every glance.",
+      "image": "/assets/products/category_earrings_hd.webp"
     },
     {
-      "id": "mookuthi",
-      "name": "Bespoke Mookuthi (Nose Pins)"
+      "id": "necklaces",
+      "name": "Necklaces",
+      "title": "NECKLACES",
+      "tagline": "Cascading light from morning to night.",
+      "image": "/assets/products/category_necklaces_hd.webp"
     },
     {
-      "id": "custom",
-      "name": "Rare Gemstone Bespoke"
+      "id": "bracelets",
+      "name": "Bracelets",
+      "title": "BRACELETS",
+      "tagline": "A timeless rhythm around your wrist.",
+      "image": "/assets/products/category_bracelets_hd.webp"
+    },
+    {
+      "id": "bridal",
+      "name": "Bridal",
+      "title": "BRIDAL",
+      "tagline": "Crafted for a lifetime of devotion.",
+      "image": "/assets/products/category_bridal_hd.webp"
     }
   ],
   "PRODUCTS": [
@@ -190,7 +201,7 @@
       "id": "mookuthi-teardrop-emerald",
       "sku": "MK-EMR-09",
       "name": "The Malabar Mookuthikothi Emerald Nose Piece",
-      "category": "mookuthi",
+      "category": "bridal",
       "subtitle": "Bespoke Kerala Heritage Teardrop Emerald with Graduated Diamond Arc",
       "price": "₹ 48,000",
       "usdPrice": "$ 580",
@@ -211,7 +222,7 @@
       "id": "mookuthi-temple-crest",
       "sku": "MK-TMP-14",
       "name": "Temple Crest Ruby & Diamond Mookuthi",
-      "category": "mookuthi",
+      "category": "bridal",
       "subtitle": "Pigeon Blood Ruby Pinnacle with Scalloped Pavé Diamond Petals",
       "price": "₹ 52,500",
       "usdPrice": "$ 635",
@@ -232,7 +243,7 @@
       "id": "mookuthi-blossom-ruby",
       "sku": "MK-BLS-07",
       "name": "Royal Lotus Ruby & Diamond Nose Stud",
-      "category": "mookuthi",
+      "category": "bridal",
       "subtitle": "Octagonal Diamond Halo Enclosing a Vivid Crimson Ruby",
       "price": "₹ 34,000",
       "usdPrice": "$ 410",
@@ -253,7 +264,7 @@
       "id": "mookuthi-trinity-marquise",
       "sku": "MK-TRN-10",
       "name": "Trinity Marquise Emerald Diamond Nose Pin",
-      "category": "mookuthi",
+      "category": "bridal",
       "subtitle": "Tri-Leaf Emerald Marquise with Bezel Diamond Core",
       "price": "₹ 41,500",
       "usdPrice": "$ 500",
@@ -294,7 +305,7 @@
       "id": "bangle-heart-br00001",
       "sku": "BR00001",
       "name": "The Sovereign Heart Charm Diamond Bangle",
-      "category": "earrings",
+      "category": "bracelets",
       "subtitle": "Contoured Gold Cuff with Diamond Floral Heart Medallion",
       "price": "₹ 1,18,000",
       "usdPrice": "$ 1,425",
@@ -315,7 +326,7 @@
       "id": "bangle-pave-lattice",
       "sku": "RZ-BNG-204",
       "name": "Symmetric Pavé Diamond Double-Bar Kadas",
-      "category": "earrings",
+      "category": "bracelets",
       "subtitle": "Pair of Twin-Rail Geometric Diamond Cluster Bangles",
       "price": "₹ 2,45,000",
       "usdPrice": "$ 2,960",

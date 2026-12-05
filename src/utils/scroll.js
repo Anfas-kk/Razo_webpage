@@ -264,8 +264,9 @@ function startSmoothScrollEngine() {
 /**
  * Mounts the unified GSAP-synced smooth wheel engine once at the app root.
  */
-export function useSmoothScroll() {
+export function useSmoothScroll(enabled = true) {
   useEffect(() => {
+    if (!enabled) return undefined;
     engineRefCount++;
     if (engineRefCount === 1) {
       startSmoothScrollEngine();
@@ -276,7 +277,7 @@ export function useSmoothScroll() {
         detachEngineListeners();
       }
     };
-  }, []);
+  }, [enabled]);
 }
 
 /**

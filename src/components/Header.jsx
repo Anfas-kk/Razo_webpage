@@ -12,28 +12,8 @@ export default function Header({
   currentView = 'home'
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useScrollLock(mobileMenuOpen);
-
-  useEffect(() => {
-    let rafId = null;
-    const handleScroll = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        const isPast = window.scrollY > 40;
-        setScrolled((prev) => (prev !== isPast ? isPast : prev));
-      });
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -75,20 +55,14 @@ export default function Header({
     }
   };
 
-  const isHomeTop = currentView === 'home' && !scrolled;
-
   return (
     <header
       id="razo-header"
       className={`${
-        currentView === 'home' ? 'fixed top-0 left-0 right-0 lg:sticky' : 'sticky top-0'
-      } z-50 w-full transition-colors duration-300 site-header ${
-        isHomeTop
-          ? 'bg-transparent border-b border-transparent lg:backdrop-blur-md lg:bg-[#120719]/20 lg:border-[#E5C99B]/20'
-          : scrolled
-            ? 'backdrop-blur-md bg-[#120719]/85 border-b border-[#E5C99B]/25 shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
-            : 'backdrop-blur-md bg-[#120719]/20 border-b border-[#E5C99B]/20'
-      }`}
+        currentView === 'home'
+          ? 'fixed top-0 left-0 right-0 bg-transparent border-b border-transparent'
+          : 'sticky top-0 backdrop-blur-md bg-[#120719]/85 border-b border-[#E5C99B]/20'
+      } z-50 w-full transition-colors duration-300 site-header`}
     >
 
       {/* Main Navigation Bar */}

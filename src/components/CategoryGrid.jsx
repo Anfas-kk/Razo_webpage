@@ -1,43 +1,21 @@
-import React, { useRef } from 'react';
-import { PRODUCTS } from '../data/products';
+import React, { useRef, useMemo } from 'react';
+import { useCatalog } from '../context/CatalogContext';
 import { assetUrl } from '../utils/assetUrl';
 import { useRevealOnScroll } from '../utils/scroll';
 
 export default function CategoryGrid({ onSelectCategory, onSelectProduct }) {
   const sectionRef = useRef(null);
+  const { categories: rawCategories, products } = useCatalog();
   useRevealOnScroll(sectionRef);
-  const categories = [
-    {
-      id: "rings",
-      title: "RINGS",
-      image: assetUrl("/assets/products/category_rings_hd.webp"),
-      product: PRODUCTS[0]
-    },
-    {
-      id: "earrings",
-      title: "EARRINGS",
-      image: assetUrl("/assets/products/category_earrings_hd.webp"),
-      product: PRODUCTS[10]
-    },
-    {
-      id: "necklaces",
-      title: "NECKLACES",
-      image: assetUrl("/assets/products/category_necklaces_hd.webp"),
-      product: PRODUCTS[5]
-    },
-    {
-      id: "bracelets",
-      title: "BRACELETS",
-      image: assetUrl("/assets/products/category_bracelets_hd.webp"),
-      product: PRODUCTS[11]
-    },
-    {
-      id: "bridal",
-      title: "BRIDAL",
-      image: assetUrl("/assets/products/category_bridal_hd.webp"),
-      product: PRODUCTS[3]
-    }
-  ];
+
+  const categories = useMemo(() => {
+    return rawCategories.map((cat) => ({
+      id: cat.id,
+      title: cat.title || cat.name?.toUpperCase(),
+      image: cat.image || assetUrl('/assets/products/category_rings_hd.webp'),
+      product: products.find((p) => p.category === cat.id) || products[0],
+    }));
+  }, [rawCategories, products]);
 
   return (
     <section

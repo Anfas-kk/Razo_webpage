@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Sparkles, ArrowRight } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../context/CatalogContext';
 import { useScrollLock } from '../utils/scroll';
 
 export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
+  const { products: PRODUCTS } = useCatalog();
   const [query, setQuery] = useState('');
 
   useScrollLock(isOpen);
@@ -25,7 +26,7 @@ export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
         p.name.toLowerCase().includes(query.toLowerCase()) ||
         p.subtitle?.toLowerCase().includes(query.toLowerCase()) ||
         p.category.toLowerCase().includes(query.toLowerCase()) ||
-        p.sku.toLowerCase().includes(query.toLowerCase())
+        p.sku?.toLowerCase().includes(query.toLowerCase())
       );
 
   return (
@@ -85,12 +86,14 @@ export default function SearchModal({ isOpen, onClose, onSelectProduct }) {
                     <h4 className="font-cinzel text-xs sm:text-sm font-bold text-[#F9F6F0] group-hover:text-[#E9C885] transition-colors search-result-title">
                       {product.name}
                     </h4>
-                    <p className="text-[11px] text-[#F9F6F0]/50 search-result-specs">{product.specs.metal} · {product.specs.diamondWeight || product.specs.gemstoneWeight}</p>
+                    <p className="text-[11px] text-[#F9F6F0]/50 search-result-specs">
+                      {product.specs?.metal ? `${product.specs.metal} · ${product.specs.diamondWeight || product.specs.gemstoneWeight || product.sku}` : `SKU: ${product.sku}`}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 search-result-price-wrap">
-                  <span className="font-bold text-xs sm:text-sm text-[#E9C885] search-result-price">{product.price}</span>
+                  <span className="font-bold text-xs sm:text-sm text-[#E9C885] search-result-price">{product.price || product.sku}</span>
                   <ArrowRight className="w-4 h-4 text-[#E9C885] group-hover:translate-x-1 transition-transform search-result-arrow" />
                 </div>
               </div>

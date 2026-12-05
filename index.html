@@ -7,9 +7,26 @@
     <title>RAZO DIAMONDS | More Than a Jewel, A Story</title>
     <meta name="description" content="RAZO DIAMONDS — Minimal Weight, Maximum Brilliance. High-jewelry atelier crafting bespoke solitaires, rare gemstone heirlooms, and certified diamonds." />
 
-    <!-- Preload critical hero visual & brand mark -->
-    <link rel="preload" as="image" type="image/webp" href="/assets/master_film_frames/frame_000.webp" media="(min-width: 768px)" fetchpriority="high" />
-    <link rel="preload" as="image" type="image/webp" href="/assets/master_film_frames_mobile/frame_000.webp" media="(max-width: 767px)" fetchpriority="high" />
+    <!-- Preload critical hero visual (public showcase only) & brand mark -->
+    <script>
+      (function () {
+        var h = (location.hash || '').toLowerCase();
+        var p = (location.pathname || '').toLowerCase().replace(/\/+$/, '');
+        var isAdmin = h === '#admin' || h.indexOf('#/admin') === 0 || /\/admin$/.test(p);
+        if (!isAdmin) {
+          var isDesktop = window.matchMedia && window.matchMedia('(min-width: 768px)').matches;
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'image';
+          link.type = 'image/webp';
+          link.fetchPriority = 'high';
+          link.href = isDesktop
+            ? '%BASE_URL%assets/master_film_frames/frame_000.webp'
+            : '%BASE_URL%assets/master_film_frames_mobile/frame_000.webp';
+          document.head.appendChild(link);
+        }
+      })();
+    </script>
     <link rel="preload" as="image" type="image/webp" href="/assets/razo_logo_transparent.webp" />
 
     <!-- Google Fonts: Cormorant Garamond, Cinzel, Plus Jakarta Sans -->

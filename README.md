@@ -178,6 +178,10 @@ npm run preview
 
 ---
 
+## Admin at
+
+http://localhost:3000/Razo_webpage/#/admin
+
 ## 📄 License
 
 Private and proprietary. All rights reserved by **RAZO DIAMONDS LLP**.

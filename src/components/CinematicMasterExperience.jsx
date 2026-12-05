@@ -30,9 +30,16 @@ export default function CinematicMasterExperience({
   const imagesRef = useRef([]);
   const chapterRefs = useRef([]);
   const vignetteCacheRef = useRef({ width: 0, height: 0, top: null, bottom: null, left: null, right: null });
+  const canvasMetricsRef = useRef({ width: 0, height: 0, dpr: 1 });
   const scrollTriggerRef = useRef(null);
   const scrollProgressRef = useRef(0);
+  const targetProgressRef = useRef(0);
+  const visualProgressRef = useRef(0);
+  const lastRenderedProgressRef = useRef(-1);
+  const animRafRef = useRef(null);
+  const lastTickTimeRef = useRef(0);
   const currentFrameRef = useRef(0);
+  const lastDrawnFrameRef = useRef(-1);
   const isActiveRef = useRef(isActive);
   const loadedFolderRef = useRef(null);
   const cleanupLoaderRef = useRef(null);
@@ -45,109 +52,143 @@ export default function CinematicMasterExperience({
     isActiveRef.current = isActive;
   }, [isActive]);
 
-  // High-DPI responsive canvas rendering with continuous edge vignette
+  const measureCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return canvasMetricsRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = rect.width;
+    const height = rect.height;
+
+    if (width > 0 && height > 0) {
+      const targetWidth = Math.round(width * dpr);
+      const targetHeight = Math.round(height * dpr);
+      if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+      }
+      canvasMetricsRef.current = { width, height, dpr };
+    }
+    return canvasMetricsRef.current;
+  }, []);
+
+  const resolveReadyImage = useCallback((frameIndex) => {
+    const imgs = imagesRef.current;
+    const direct = imgs[frameIndex];
+    if (direct && direct.complete && direct.naturalWidth > 0) return direct;
+
+    for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+      const prev = imgs[frameIndex - offset];
+      if (prev && prev.complete && prev.naturalWidth > 0) return prev;
+      const next = imgs[frameIndex + offset];
+      if (next && next.complete && next.naturalWidth > 0) return next;
+    }
+    return null;
+  }, []);
+
+  // High-DPI responsive canvas rendering (single crisp frame at a time; zero ghost blending)
   const drawFrameOnCanvas = useCallback((frameIndex) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    let img = imagesRef.current[frameIndex];
-    if (!img || !img.complete || img.naturalWidth === 0) {
-      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
-        const prev = imagesRef.current[frameIndex - offset];
-        if (prev && prev.complete && prev.naturalWidth > 0) {
-          img = prev;
-          break;
-        }
-        const next = imagesRef.current[frameIndex + offset];
-        if (next && next.complete && next.naturalWidth > 0) {
-          img = next;
-          break;
-        }
-      }
-      if (!img || !img.complete || img.naturalWidth === 0) return;
+    const clampedIndex = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.round(frameIndex)));
+    const img = resolveReadyImage(clampedIndex);
+    if (!img) return;
+
+    let metrics = canvasMetricsRef.current;
+    if (metrics.width <= 0 || metrics.height <= 0) {
+      metrics = measureCanvas();
+      if (metrics.width <= 0 || metrics.height <= 0) return;
     }
 
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    const targetWidth = Math.round(rect.width * dpr);
-    const targetHeight = Math.round(rect.height * dpr);
-
-    if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
-      canvas.width = targetWidth;
-      canvas.height = targetHeight;
-    }
+    const { width: cWidth, height: cHeight, dpr } = metrics;
+    const isMobile = cWidth < 768;
 
     ctx.save();
     ctx.scale(dpr, dpr);
-
-    const cWidth = rect.width;
-    const cHeight = rect.height;
-    const isMobile = cWidth < 768;
 
     // Deep royal purple background base
     ctx.fillStyle = '#120719';
     ctx.fillRect(0, 0, cWidth, cHeight);
 
-    // Responsive aspect ratio cover
     const imgRatio = img.naturalWidth / img.naturalHeight;
     const canvasRatio = cWidth / cHeight;
+    let drawWidth, drawHeight;
 
-    let drawWidth, drawHeight, offsetX, offsetY;
-
-    if (canvasRatio > imgRatio) {
-      drawWidth = cWidth;
-      drawHeight = cWidth / imgRatio;
-      offsetX = 0;
-      offsetY = (cHeight - drawHeight) / 2;
+    if (isMobile) {
+      // Portrait mobile frames (1080x2160) fill edge-to-edge cleanly
+      if (canvasRatio > imgRatio) {
+        drawWidth = cWidth;
+        drawHeight = cWidth / imgRatio;
+      } else {
+        drawHeight = cHeight;
+        drawWidth = cHeight * imgRatio;
+      }
     } else {
-      drawHeight = cHeight;
-      drawWidth = cHeight * imgRatio;
-      offsetX = (cWidth - drawWidth) / 2;
-      offsetY = 0;
+      // Desktop/tablet: fit full 16:9 frame inside viewport height so top workers & bottom ring never crop
+      if (canvasRatio > imgRatio) {
+        drawHeight = cHeight * 0.94;
+        drawWidth = drawHeight * imgRatio;
+      } else {
+        drawWidth = cWidth * 0.96;
+        drawHeight = drawWidth / imgRatio;
+      }
     }
 
-    // Subtle luxury zoom-out framing on desktop; full portrait fill on mobile
-    const zoomFactor = isMobile ? 1.0 : 0.94;
-    drawWidth *= zoomFactor;
-    drawHeight *= zoomFactor;
-    offsetX = (cWidth - drawWidth) / 2;
-    offsetY = (cHeight - drawHeight) / 2;
+    const offsetX = (cWidth - drawWidth) * 0.5;
+    const offsetY = (cHeight - drawHeight) * 0.5;
 
     ctx.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+    lastDrawnFrameRef.current = clampedIndex;
 
-    // Velvet atmosphere peripheral vignettes (cached gradients for zero per-frame allocations)
+    // Seamless edge vignettes anchored to the drawn frame bounds so wide desktop viewports blend cleanly
+    const imgLeft = Math.max(0, offsetX);
+    const imgRight = Math.min(cWidth, offsetX + drawWidth);
+    const imgTop = Math.max(0, offsetY);
+    const imgBot = Math.min(cHeight, offsetY + drawHeight);
+    const topH = isMobile ? 130 : 120;
+    const botH = isMobile ? 170 : 140;
+    const sideW = isMobile ? 16 : Math.min(260, drawWidth * 0.22);
+
     const cache = vignetteCacheRef.current;
-    if (cache.width !== cWidth || cache.height !== cHeight || cache.isMobile !== isMobile || !cache.top) {
-      const topH = isMobile ? 130 : 160;
-      const botH = isMobile ? 170 : 180;
-      const sideW = isMobile ? 16 : 320;
+    const boundsChanged =
+      cache.width !== cWidth ||
+      cache.height !== cHeight ||
+      cache.isMobile !== isMobile ||
+      Math.abs((cache.imgLeft ?? -1) - imgLeft) > 1 ||
+      Math.abs((cache.imgTop ?? -1) - imgTop) > 1 ||
+      !cache.top;
 
-      const gradTop = ctx.createLinearGradient(0, 0, 0, topH);
-      gradTop.addColorStop(0, isMobile ? 'rgba(18, 7, 25, 0.72)' : 'rgba(18, 7, 25, 0.75)');
-      gradTop.addColorStop(0.55, isMobile ? 'rgba(18, 7, 25, 0.25)' : 'rgba(18, 7, 25, 0.25)');
+    if (boundsChanged) {
+      const gradTop = ctx.createLinearGradient(0, imgTop, 0, imgTop + topH);
+      gradTop.addColorStop(0, isMobile ? 'rgba(18, 7, 25, 0.72)' : 'rgba(18, 7, 25, 0.95)');
+      gradTop.addColorStop(0.55, isMobile ? 'rgba(18, 7, 25, 0.25)' : 'rgba(18, 7, 25, 0.35)');
       gradTop.addColorStop(1, 'rgba(18, 7, 25, 0)');
 
-      const gradBottom = ctx.createLinearGradient(0, cHeight - botH, 0, cHeight);
+      const gradBottom = ctx.createLinearGradient(0, imgBot - botH, 0, imgBot);
       gradBottom.addColorStop(0, 'rgba(13, 3, 21, 0)');
-      gradBottom.addColorStop(0.5, isMobile ? 'rgba(13, 3, 21, 0.35)' : 'rgba(18, 7, 25, 0.35)');
-      gradBottom.addColorStop(1, isMobile ? 'rgba(13, 3, 21, 0.92)' : 'rgba(18, 7, 25, 0.9)');
+      gradBottom.addColorStop(0.5, isMobile ? 'rgba(13, 3, 21, 0.35)' : 'rgba(18, 7, 25, 0.4)');
+      gradBottom.addColorStop(1, isMobile ? 'rgba(13, 3, 21, 0.92)' : 'rgba(18, 7, 25, 0.95)');
 
-      const gradLeft = ctx.createLinearGradient(0, 0, sideW, 0);
-      gradLeft.addColorStop(0, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 0.95)');
-      gradLeft.addColorStop(0.5, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.5)');
+      const gradLeft = ctx.createLinearGradient(imgLeft, 0, imgLeft + sideW, 0);
+      gradLeft.addColorStop(0, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 1)');
+      gradLeft.addColorStop(0.45, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.55)');
       gradLeft.addColorStop(1, 'rgba(18, 7, 25, 0)');
 
-      const gradRight = ctx.createLinearGradient(cWidth - sideW, 0, cWidth, 0);
+      const gradRight = ctx.createLinearGradient(imgRight - sideW, 0, imgRight, 0);
       gradRight.addColorStop(0, 'rgba(18, 7, 25, 0)');
-      gradRight.addColorStop(0.5, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.5)');
-      gradRight.addColorStop(1, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 0.95)');
+      gradRight.addColorStop(0.55, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.55)');
+      gradRight.addColorStop(1, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 1)');
 
       cache.width = cWidth;
       cache.height = cHeight;
       cache.isMobile = isMobile;
+      cache.imgLeft = imgLeft;
+      cache.imgRight = imgRight;
+      cache.imgTop = imgTop;
+      cache.imgBot = imgBot;
       cache.topH = topH;
       cache.botH = botH;
       cache.sideW = sideW;
@@ -158,21 +199,21 @@ export default function CinematicMasterExperience({
     }
 
     ctx.fillStyle = cache.top;
-    ctx.fillRect(0, 0, cWidth, cache.topH);
+    ctx.fillRect(0, cache.imgTop, cWidth, cache.topH);
 
     ctx.fillStyle = cache.bottom;
-    ctx.fillRect(0, cHeight - cache.botH, cWidth, cache.botH);
+    ctx.fillRect(0, cache.imgBot - cache.botH, cWidth, cache.botH);
 
     ctx.fillStyle = cache.left;
-    ctx.fillRect(0, 0, cache.sideW, cHeight);
+    ctx.fillRect(cache.imgLeft, 0, cache.sideW, cHeight);
 
     ctx.fillStyle = cache.right;
-    ctx.fillRect(cWidth - cache.sideW, 0, cache.sideW, cHeight);
+    ctx.fillRect(cache.imgRight - cache.sideW, 0, cache.sideW, cHeight);
 
     ctx.restore();
-  }, []);
+  }, [measureCanvas, resolveReadyImage]);
 
-  // Preload the 160 enhanced frames in prioritized batches (desktop 4K landscape vs mobile portrait)
+  // Preload the 160 enhanced frames in prioritized batches with decode() pre-warming
   const loadFramesForViewport = useCallback((isMobile) => {
     const folder = isMobile ? '/assets/master_film_frames_mobile' : '/assets/master_film_frames';
     if (loadedFolderRef.current === folder) return;
@@ -216,7 +257,7 @@ export default function CinematicMasterExperience({
       img.decoding = 'async';
       if (idx < INITIAL_READY_FRAMES) img.fetchPriority = 'high';
 
-      const handleDone = () => {
+      const finishFrame = () => {
         if (cancelled) return;
         loadedCount++;
 
@@ -235,13 +276,22 @@ export default function CinematicMasterExperience({
         }
 
         if (idx === 0) {
-          drawFrameOnCanvas(0);
+          drawFrameOnCanvas(currentFrameRef.current);
         }
         loadNext();
       };
 
-      img.onload = handleDone;
-      img.onerror = handleDone;
+      const handleLoad = () => {
+        if (cancelled) return;
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(finishFrame);
+        } else {
+          finishFrame();
+        }
+      };
+
+      img.onload = handleLoad;
+      img.onerror = finishFrame;
       imgs[idx] = img;
       img.src = assetUrl(`${folder}/frame_${numStr}.webp`);
     };
@@ -265,6 +315,7 @@ export default function CinematicMasterExperience({
   }, [drawFrameOnCanvas]);
 
   useEffect(() => {
+    measureCanvas();
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     loadFramesForViewport(isMobile);
     return () => {
@@ -273,22 +324,24 @@ export default function CinematicMasterExperience({
         cleanupLoaderRef.current = null;
       }
     };
-  }, [loadFramesForViewport]);
+  }, [loadFramesForViewport, measureCanvas]);
 
   // Draw initial frame as soon as ready
   useEffect(() => {
     if (imagesRef.current[0]) {
-      drawFrameOnCanvas(0);
+      measureCanvas();
+      drawFrameOnCanvas(currentFrameRef.current);
     }
-  }, [drawFrameOnCanvas, initialLoaded]);
+  }, [drawFrameOnCanvas, initialLoaded, measureCanvas]);
 
-  // Window resize handler (bound once; reads currentFrameRef so no 60fps re-binding)
+  // Window resize handler (caches canvas rect once per resize; zero per-frame layout reads)
   useEffect(() => {
     let rafId = null;
     const handleResize = () => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         const isMobile = window.innerWidth < 768;
+        measureCanvas();
         loadFramesForViewport(isMobile);
         drawFrameOnCanvas(currentFrameRef.current);
         ScrollTrigger.refresh();
@@ -299,7 +352,7 @@ export default function CinematicMasterExperience({
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [drawFrameOnCanvas, loadFramesForViewport]);
+  }, [drawFrameOnCanvas, loadFramesForViewport, measureCanvas]);
 
   // Chapter definitions with overlapping cinematic cross-dissolves (no dead gaps between scenes)
   const chapters = useMemo(() => [
@@ -453,26 +506,29 @@ export default function CinematicMasterExperience({
       if (reduced) {
         stageRef.current.style.transform = 'none';
       } else {
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-        const scale = isMobile
-          ? (1.01 + Math.sin(p * Math.PI) * 0.025).toFixed(4)
-          : (0.96 + Math.sin(p * Math.PI) * 0.05).toFixed(4);
-        const panX = (Math.sin(p * Math.PI * 2) * (isMobile ? 4 : 14)).toFixed(2);
-        const panY = (-Math.cos(p * Math.PI * 2) * (isMobile ? 4 : 10)).toFixed(2);
-        const rotate = isMobile ? '0' : (Math.sin(p * Math.PI * 1.5) * 0.3).toFixed(3);
+        const isMobile = canvasMetricsRef.current.width > 0
+          ? canvasMetricsRef.current.width < 768
+          : (typeof window !== 'undefined' && window.innerWidth < 768);
+        // Gradual dolly-in during core chapters and smooth dolly-out toward the final reveal (starts & ends centered)
+        const bell = Math.sin(p * Math.PI);
+        const dollyCurve = 0.5 - 0.5 * Math.cos(Math.min(1, p * 1.15) * Math.PI * 2);
+        const scale = (1.0 + dollyCurve * (isMobile ? 0.032 : 0.055)).toFixed(4);
+        const panX = (bell * Math.sin(p * Math.PI * 2) * (isMobile ? 3 : 10)).toFixed(2);
+        const panY = (-bell * (isMobile ? 3 : 7)).toFixed(2);
+        const rotate = isMobile ? '0' : (bell * Math.sin(p * Math.PI * 2) * 0.16).toFixed(3);
         stageRef.current.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale}) rotate(${rotate}deg)`;
       }
     }
 
-    // Soft transition veil settling hero luminance into CategoryGrid (#0D0315) at the very tail (p: 0.92..1.00)
+    // Soft transition veil settling hero luminance seamlessly into CategoryGrid (#0D0315)
     if (exitVeilRef.current) {
-      const exitT = p > 0.92 ? smoothstep((p - 0.92) / 0.08) : 0;
-      exitVeilRef.current.style.opacity = (exitT * 0.65).toFixed(3);
+      const exitT = p > 0.88 ? smoothstep((p - 0.88) / 0.12) : 0;
+      exitVeilRef.current.style.opacity = (exitT * 0.88).toFixed(3);
     }
 
     // Gently fade the scroll prompt as the hero completes into CategoryGrid
     if (indicatorRef.current) {
-      const indOpacity = p > 0.90 ? 1 - smoothstep((p - 0.90) / 0.08) : 1;
+      const indOpacity = p > 0.88 ? 1 - smoothstep((p - 0.88) / 0.10) : 1;
       indicatorRef.current.style.opacity = indOpacity.toFixed(3);
       indicatorRef.current.style.pointerEvents = indOpacity < 0.1 ? 'none' : 'auto';
     }
@@ -498,13 +554,13 @@ export default function CinematicMasterExperience({
       if (enterFull > enterStart && p < enterFull) {
         const t = smoothstep((p - enterStart) / (enterFull - enterStart));
         opacity = t;
-        translateY = reduced ? 0 : (1 - t) * 28;
-        scale = reduced ? 1 : 0.985 + t * 0.015;
+        translateY = reduced ? 0 : (1 - t) * 24;
+        scale = reduced ? 1 : 0.988 + t * 0.012;
       } else if (exitEnd > exitStart && p > exitStart) {
         const t = smoothstep((p - exitStart) / (exitEnd - exitStart));
         opacity = 1 - t;
-        translateY = reduced ? 0 : -t * 28;
-        scale = reduced ? 1 : 1 - t * 0.015;
+        translateY = reduced ? 0 : -t * 24;
+        scale = reduced ? 1 : 1 - t * 0.012;
       }
 
       if (opacity <= 0.005) {
@@ -520,6 +576,56 @@ export default function CinematicMasterExperience({
     });
   }, [chapters]);
 
+  // Unified rAF damper: interpolates scroll progress smoothly across wheel, trackpad & touch
+  const scheduleRenderLoop = useCallback(() => {
+    if (animRafRef.current !== null) return;
+    lastTickTimeRef.current = performance.now();
+
+    const step = (now) => {
+      animRafRef.current = null;
+      if (!isActiveRef.current) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTickTimeRef.current) / 1000));
+      lastTickTimeRef.current = now;
+
+      const target = targetProgressRef.current;
+      let visual = visualProgressRef.current;
+
+      if (prefersReducedMotion()) {
+        visual = target;
+      } else {
+        const alpha = 1 - Math.exp(-16 * dt);
+        visual += (target - visual) * alpha;
+        if (Math.abs(target - visual) < 0.00015) {
+          visual = target;
+        }
+      }
+
+      visualProgressRef.current = visual;
+      scrollProgressRef.current = visual;
+
+      if (Math.abs(visual - lastRenderedProgressRef.current) > 0.00004) {
+        lastRenderedProgressRef.current = visual;
+        applyScrollVisuals(visual);
+
+        const frameIdx = Math.min(
+          TOTAL_FRAMES - 1,
+          Math.max(0, Math.round(visual * (TOTAL_FRAMES - 1)))
+        );
+        currentFrameRef.current = frameIdx;
+        if (lastDrawnFrameRef.current !== frameIdx) {
+          drawFrameOnCanvas(frameIdx);
+        }
+      }
+
+      if (Math.abs(target - visual) > 0.00015) {
+        animRafRef.current = requestAnimationFrame(step);
+      }
+    };
+
+    animRafRef.current = requestAnimationFrame(step);
+  }, [applyScrollVisuals, drawFrameOnCanvas]);
+
   // =========================================================================
   // MASTER FLUID SCROLL SYSTEM (Synced with Unified GSAP Smooth Wheel Engine)
   // =========================================================================
@@ -527,7 +633,6 @@ export default function CinematicMasterExperience({
     const container = containerRef.current;
     if (!container) return;
 
-    let lastDrawnFrame = -1;
     applyScrollVisuals(0);
 
     const ctx = gsap.context(() => {
@@ -537,45 +642,44 @@ export default function CinematicMasterExperience({
         start: 'top top',
         end: () => (window.innerWidth < 768 ? '+=340%' : '+=420%'),
         pin: true,
-        scrub: prefersReducedMotion() ? true : 0.2,
+        scrub: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
         onUpdate: (self) => {
           if (!isActiveRef.current) return;
-          const p = self.progress;
-          scrollProgressRef.current = p;
-
-          applyScrollVisuals(p);
-
-          const frameIdx = Math.min(
-            TOTAL_FRAMES - 1,
-            Math.max(0, Math.floor(p * TOTAL_FRAMES))
-          );
-
-          if (lastDrawnFrame !== frameIdx) {
-            lastDrawnFrame = frameIdx;
-            currentFrameRef.current = frameIdx;
-            drawFrameOnCanvas(frameIdx);
-          }
+          targetProgressRef.current = self.progress;
+          scheduleRenderLoop();
         }
       });
     }, container);
 
     return () => {
+      if (animRafRef.current !== null) {
+        cancelAnimationFrame(animRafRef.current);
+        animRafRef.current = null;
+      }
       ctx.revert();
     };
-  }, [drawFrameOnCanvas, applyScrollVisuals]);
+  }, [applyScrollVisuals, scheduleRenderLoop]);
 
   // Refresh ScrollTrigger cleanly when Home view becomes visible again
   useEffect(() => {
     if (!isActive) return;
     const raf = requestAnimationFrame(() => {
+      measureCanvas();
       ScrollTrigger.refresh();
-      drawFrameOnCanvas(currentFrameRef.current);
-      applyScrollVisuals(scrollProgressRef.current);
+      const st = scrollTriggerRef.current;
+      const p = st ? st.progress : scrollProgressRef.current;
+      targetProgressRef.current = p;
+      visualProgressRef.current = p;
+      lastRenderedProgressRef.current = p;
+      const frameIdx = Math.min(TOTAL_FRAMES - 1, Math.max(0, Math.round(p * (TOTAL_FRAMES - 1))));
+      currentFrameRef.current = frameIdx;
+      drawFrameOnCanvas(frameIdx);
+      applyScrollVisuals(p);
     });
     return () => cancelAnimationFrame(raf);
-  }, [isActive, drawFrameOnCanvas, applyScrollVisuals]);
+  }, [isActive, drawFrameOnCanvas, applyScrollVisuals, measureCanvas]);
 
   // Helper to determine the current chapter index (0..4) based on scroll progress
   const getChapterIndex = useCallback((p) => {

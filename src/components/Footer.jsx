@@ -8,6 +8,7 @@ export default function Footer({
   onOpenConsultation,
   onNavigateToSection,
   onSelectCategory,
+  onOpenAdmin,
   currentView
 }) {
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -215,6 +216,15 @@ export default function Footer({
             <span className="hover:text-[#E5C99B] cursor-pointer footer-legal-link">Privacy Policy</span>
             <span className="hover:text-[#E5C99B] cursor-pointer footer-legal-link">Terms of Service</span>
             <span className="hover:text-[#E5C99B] cursor-pointer footer-legal-link">Certification Verification</span>
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="hover:text-[#E5C99B] transition-colors cursor-pointer footer-legal-link"
+              >
+                Admin Portal
+              </button>
+            )}
           </div>
         </div>
 

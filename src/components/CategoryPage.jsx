@@ -22,12 +22,21 @@ export default function CategoryPage({
   }, [initialCategory]);
 
   const categories = useMemo(() => {
-    return catalogCategories.map((cat) => ({
+    const mapped = catalogCategories.map((cat) => ({
       id: cat.id,
       label: cat.name,
       title: cat.title || cat.name?.toUpperCase(),
       tagline: cat.tagline || `Curated ${cat.name} creations from the RAZO Atelier.`,
     }));
+    return [
+      {
+        id: "all",
+        label: "All Collections",
+        title: "ALL COLLECTIONS",
+        tagline: "Every bespoke creation from the RAZO Atelier.",
+      },
+      ...mapped,
+    ];
   }, [catalogCategories]);
 
   const currentCategoryInfo = useMemo(() => {

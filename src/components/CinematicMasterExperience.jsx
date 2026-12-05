@@ -8,6 +8,7 @@ import { prefersReducedMotion, smoothScrollToY, scrollToElementById } from '../u
 gsap.registerPlugin(ScrollTrigger);
 
 const TOTAL_FRAMES = 160;
+const INITIAL_READY_FRAMES = 6;
 const CHAPTER_TARGETS = [0.00, 0.26, 0.50, 0.72, 0.90];
 
 const smoothstep = (val) => {
@@ -33,6 +34,8 @@ export default function CinematicMasterExperience({
   const scrollProgressRef = useRef(0);
   const currentFrameRef = useRef(0);
   const isActiveRef = useRef(isActive);
+  const loadedFolderRef = useRef(null);
+  const cleanupLoaderRef = useRef(null);
 
   // Loading state only (scroll updates manipulate canvas & DOM directly without 60fps React re-renders)
   const [initialLoaded, setInitialLoaded] = useState(false);
@@ -42,43 +45,6 @@ export default function CinematicMasterExperience({
     isActiveRef.current = isActive;
   }, [isActive]);
 
-  // Preload the 160 enhanced frames
-  useEffect(() => {
-    let loadedCount = 0;
-    let markedInitial = false;
-    const imgs = [];
-
-    const onSingleLoad = () => {
-      loadedCount++;
-      setLoadPercentage(Math.round((loadedCount / TOTAL_FRAMES) * 100));
-
-      if (loadedCount >= 10 && !markedInitial) {
-        markedInitial = true;
-        setInitialLoaded(true);
-      }
-    };
-
-    for (let i = 0; i < TOTAL_FRAMES; i++) {
-      const img = new Image();
-      const numStr = String(i).padStart(3, '0');
-      img.decoding = 'async';
-      if (i < 12) img.fetchPriority = 'high';
-      img.src = assetUrl(`/assets/master_film_frames/frame_${numStr}.webp`);
-      img.onload = onSingleLoad;
-      img.onerror = onSingleLoad;
-      imgs.push(img);
-    }
-
-    imagesRef.current = imgs;
-
-    return () => {
-      imgs.forEach((img) => {
-        img.onload = null;
-        img.onerror = null;
-      });
-    };
-  }, []);
-
   // High-DPI responsive canvas rendering with continuous edge vignette
   const drawFrameOnCanvas = useCallback((frameIndex) => {
     const canvas = canvasRef.current;
@@ -86,8 +52,22 @@ export default function CinematicMasterExperience({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const img = imagesRef.current[frameIndex];
-    if (!img || !img.complete || img.naturalWidth === 0) return;
+    let img = imagesRef.current[frameIndex];
+    if (!img || !img.complete || img.naturalWidth === 0) {
+      for (let offset = 1; offset < TOTAL_FRAMES; offset++) {
+        const prev = imagesRef.current[frameIndex - offset];
+        if (prev && prev.complete && prev.naturalWidth > 0) {
+          img = prev;
+          break;
+        }
+        const next = imagesRef.current[frameIndex + offset];
+        if (next && next.complete && next.naturalWidth > 0) {
+          img = next;
+          break;
+        }
+      }
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+    }
 
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -105,6 +85,7 @@ export default function CinematicMasterExperience({
 
     const cWidth = rect.width;
     const cHeight = rect.height;
+    const isMobile = cWidth < 768;
 
     // Deep royal purple background base
     ctx.fillStyle = '#120719';
@@ -128,8 +109,8 @@ export default function CinematicMasterExperience({
       offsetY = 0;
     }
 
-    // Subtle luxury zoom-out framing so jewellery subject is not cropped tightly
-    const zoomFactor = 0.94;
+    // Subtle luxury zoom-out framing on desktop; full portrait fill on mobile
+    const zoomFactor = isMobile ? 1.0 : 0.94;
     drawWidth *= zoomFactor;
     drawHeight *= zoomFactor;
     offsetX = (cWidth - drawWidth) / 2;
@@ -139,27 +120,37 @@ export default function CinematicMasterExperience({
 
     // Velvet atmosphere peripheral vignettes (cached gradients for zero per-frame allocations)
     const cache = vignetteCacheRef.current;
-    if (cache.width !== cWidth || cache.height !== cHeight || !cache.top) {
-      const gradTop = ctx.createLinearGradient(0, 0, 0, 160);
-      gradTop.addColorStop(0, 'rgba(18, 7, 25, 0.75)');
+    if (cache.width !== cWidth || cache.height !== cHeight || cache.isMobile !== isMobile || !cache.top) {
+      const topH = isMobile ? 130 : 160;
+      const botH = isMobile ? 170 : 180;
+      const sideW = isMobile ? 16 : 320;
+
+      const gradTop = ctx.createLinearGradient(0, 0, 0, topH);
+      gradTop.addColorStop(0, isMobile ? 'rgba(18, 7, 25, 0.72)' : 'rgba(18, 7, 25, 0.75)');
+      gradTop.addColorStop(0.55, isMobile ? 'rgba(18, 7, 25, 0.25)' : 'rgba(18, 7, 25, 0.25)');
       gradTop.addColorStop(1, 'rgba(18, 7, 25, 0)');
 
-      const gradBottom = ctx.createLinearGradient(0, cHeight - 180, 0, cHeight);
-      gradBottom.addColorStop(0, 'rgba(18, 7, 25, 0)');
-      gradBottom.addColorStop(1, 'rgba(18, 7, 25, 0.9)');
+      const gradBottom = ctx.createLinearGradient(0, cHeight - botH, 0, cHeight);
+      gradBottom.addColorStop(0, 'rgba(13, 3, 21, 0)');
+      gradBottom.addColorStop(0.5, isMobile ? 'rgba(13, 3, 21, 0.35)' : 'rgba(18, 7, 25, 0.35)');
+      gradBottom.addColorStop(1, isMobile ? 'rgba(13, 3, 21, 0.92)' : 'rgba(18, 7, 25, 0.9)');
 
-      const gradLeft = ctx.createLinearGradient(0, 0, 320, 0);
-      gradLeft.addColorStop(0, 'rgba(18, 7, 25, 0.95)');
-      gradLeft.addColorStop(0.5, 'rgba(18, 7, 25, 0.5)');
+      const gradLeft = ctx.createLinearGradient(0, 0, sideW, 0);
+      gradLeft.addColorStop(0, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 0.95)');
+      gradLeft.addColorStop(0.5, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.5)');
       gradLeft.addColorStop(1, 'rgba(18, 7, 25, 0)');
 
-      const gradRight = ctx.createLinearGradient(cWidth - 320, 0, cWidth, 0);
+      const gradRight = ctx.createLinearGradient(cWidth - sideW, 0, cWidth, 0);
       gradRight.addColorStop(0, 'rgba(18, 7, 25, 0)');
-      gradRight.addColorStop(0.5, 'rgba(18, 7, 25, 0.5)');
-      gradRight.addColorStop(1, 'rgba(18, 7, 25, 0.95)');
+      gradRight.addColorStop(0.5, isMobile ? 'rgba(10, 2, 16, 0.05)' : 'rgba(18, 7, 25, 0.5)');
+      gradRight.addColorStop(1, isMobile ? 'rgba(10, 2, 16, 0.20)' : 'rgba(18, 7, 25, 0.95)');
 
       cache.width = cWidth;
       cache.height = cHeight;
+      cache.isMobile = isMobile;
+      cache.topH = topH;
+      cache.botH = botH;
+      cache.sideW = sideW;
       cache.top = gradTop;
       cache.bottom = gradBottom;
       cache.left = gradLeft;
@@ -167,19 +158,122 @@ export default function CinematicMasterExperience({
     }
 
     ctx.fillStyle = cache.top;
-    ctx.fillRect(0, 0, cWidth, 160);
+    ctx.fillRect(0, 0, cWidth, cache.topH);
 
     ctx.fillStyle = cache.bottom;
-    ctx.fillRect(0, cHeight - 180, cWidth, 180);
+    ctx.fillRect(0, cHeight - cache.botH, cWidth, cache.botH);
 
     ctx.fillStyle = cache.left;
-    ctx.fillRect(0, 0, 320, cHeight);
+    ctx.fillRect(0, 0, cache.sideW, cHeight);
 
     ctx.fillStyle = cache.right;
-    ctx.fillRect(cWidth - 320, 0, 320, cHeight);
+    ctx.fillRect(cWidth - cache.sideW, 0, cache.sideW, cHeight);
 
     ctx.restore();
   }, []);
+
+  // Preload the 160 enhanced frames in prioritized batches (desktop 4K landscape vs mobile portrait)
+  const loadFramesForViewport = useCallback((isMobile) => {
+    const folder = isMobile ? '/assets/master_film_frames_mobile' : '/assets/master_film_frames';
+    if (loadedFolderRef.current === folder) return;
+
+    if (cleanupLoaderRef.current) {
+      cleanupLoaderRef.current();
+      cleanupLoaderRef.current = null;
+    }
+
+    loadedFolderRef.current = folder;
+    setInitialLoaded(false);
+    setLoadPercentage(0);
+
+    let cancelled = false;
+    let loadedCount = 0;
+    let markedInitial = false;
+    const imgs = new Array(TOTAL_FRAMES);
+    imagesRef.current = imgs;
+
+    // Prioritize opening frames first, then chapter keyframes every 10 frames, then remaining frames
+    const queue = [];
+    const seen = new Set();
+    const enqueue = (idx) => {
+      if (!seen.has(idx)) {
+        seen.add(idx);
+        queue.push(idx);
+      }
+    };
+    for (let i = 0; i < INITIAL_READY_FRAMES; i++) enqueue(i);
+    for (let i = 10; i < TOTAL_FRAMES; i += 10) enqueue(i);
+    for (let i = 0; i < TOTAL_FRAMES; i++) enqueue(i);
+
+    let cursor = 0;
+    const CONCURRENCY = 6;
+
+    const loadNext = () => {
+      if (cancelled || cursor >= queue.length) return;
+      const idx = queue[cursor++];
+      const img = new Image();
+      const numStr = String(idx).padStart(3, '0');
+      img.decoding = 'async';
+      if (idx < INITIAL_READY_FRAMES) img.fetchPriority = 'high';
+
+      const handleDone = () => {
+        if (cancelled) return;
+        loadedCount++;
+
+        if (!markedInitial) {
+          const pct = Math.min(100, Math.round((loadedCount / INITIAL_READY_FRAMES) * 100));
+          setLoadPercentage(pct);
+
+          const frame0Ready = imgs[0]?.complete && imgs[0]?.naturalWidth > 0;
+          if (loadedCount >= INITIAL_READY_FRAMES && (frame0Ready || loadedCount >= INITIAL_READY_FRAMES + 2)) {
+            markedInitial = true;
+            setInitialLoaded(true);
+            drawFrameOnCanvas(currentFrameRef.current);
+          }
+        } else if (idx === currentFrameRef.current) {
+          drawFrameOnCanvas(idx);
+        }
+
+        if (idx === 0) {
+          drawFrameOnCanvas(0);
+        }
+        loadNext();
+      };
+
+      img.onload = handleDone;
+      img.onerror = handleDone;
+      imgs[idx] = img;
+      img.src = assetUrl(`${folder}/frame_${numStr}.webp`);
+    };
+
+    for (let w = 0; w < CONCURRENCY; w++) {
+      loadNext();
+    }
+
+    cleanupLoaderRef.current = () => {
+      cancelled = true;
+      if (loadedFolderRef.current === folder) {
+        loadedFolderRef.current = null;
+      }
+      imgs.forEach((img) => {
+        if (img) {
+          img.onload = null;
+          img.onerror = null;
+        }
+      });
+    };
+  }, [drawFrameOnCanvas]);
+
+  useEffect(() => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    loadFramesForViewport(isMobile);
+    return () => {
+      if (cleanupLoaderRef.current) {
+        cleanupLoaderRef.current();
+        cleanupLoaderRef.current = null;
+      }
+    };
+  }, [loadFramesForViewport]);
 
   // Draw initial frame as soon as ready
   useEffect(() => {
@@ -194,6 +288,8 @@ export default function CinematicMasterExperience({
     const handleResize = () => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
+        const isMobile = window.innerWidth < 768;
+        loadFramesForViewport(isMobile);
         drawFrameOnCanvas(currentFrameRef.current);
         ScrollTrigger.refresh();
       });
@@ -203,7 +299,7 @@ export default function CinematicMasterExperience({
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
     };
-  }, [drawFrameOnCanvas]);
+  }, [drawFrameOnCanvas, loadFramesForViewport]);
 
   // Chapter definitions with overlapping cinematic cross-dissolves (no dead gaps between scenes)
   const chapters = useMemo(() => [
@@ -357,10 +453,13 @@ export default function CinematicMasterExperience({
       if (reduced) {
         stageRef.current.style.transform = 'none';
       } else {
-        const scale = (0.96 + Math.sin(p * Math.PI) * 0.05).toFixed(4);
-        const panX = (Math.sin(p * Math.PI * 2) * 14).toFixed(2);
-        const panY = (-Math.cos(p * Math.PI * 2) * 10).toFixed(2);
-        const rotate = (Math.sin(p * Math.PI * 1.5) * 0.3).toFixed(3);
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+        const scale = isMobile
+          ? (1.01 + Math.sin(p * Math.PI) * 0.025).toFixed(4)
+          : (0.96 + Math.sin(p * Math.PI) * 0.05).toFixed(4);
+        const panX = (Math.sin(p * Math.PI * 2) * (isMobile ? 4 : 14)).toFixed(2);
+        const panY = (-Math.cos(p * Math.PI * 2) * (isMobile ? 4 : 10)).toFixed(2);
+        const rotate = isMobile ? '0' : (Math.sin(p * Math.PI * 1.5) * 0.3).toFixed(3);
         stageRef.current.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${scale}) rotate(${rotate}deg)`;
       }
     }
@@ -564,7 +663,7 @@ export default function CinematicMasterExperience({
       <section
         ref={containerRef}
         id="razo-hero"
-        className="relative w-full h-screen bg-[#120719] text-[#F6F1E8] overflow-hidden select-none hero-section scroll-sequence"
+        className="relative w-full h-[100dvh] md:h-screen bg-[#120719] text-[#F6F1E8] overflow-hidden select-none hero-section scroll-sequence"
       >
         {/* =================================================================== */}
         {/* VIRTUAL CAMERA RIG (Continuous Dolly, Pan, Tilt & Parallax Engine)  */}
@@ -581,14 +680,14 @@ export default function CinematicMasterExperience({
           />
         </div>
 
-        {/* Both Sides Luxury Seamless Edge Blend Overlays */}
+        {/* Both Sides Luxury Seamless Edge Blend Overlays (Desktop/Tablet) */}
         <div
           id="razo-hero-edge-blend-left"
-          className="absolute inset-y-0 left-0 w-32 sm:w-64 lg:w-96 bg-gradient-to-r from-[#120719] via-[#120719]/80 to-transparent pointer-events-none z-10 hero-edge-blend-left"
+          className="hidden md:block absolute inset-y-0 left-0 w-32 sm:w-64 lg:w-96 bg-gradient-to-r from-[#120719] via-[#120719]/80 to-transparent pointer-events-none z-10 hero-edge-blend-left"
         />
         <div
           id="razo-hero-edge-blend-right"
-          className="absolute inset-y-0 right-0 w-32 sm:w-64 lg:w-96 bg-gradient-to-l from-[#120719] via-[#120719]/80 to-transparent pointer-events-none z-10 hero-edge-blend-right"
+          className="hidden md:block absolute inset-y-0 right-0 w-32 sm:w-64 lg:w-96 bg-gradient-to-l from-[#120719] via-[#120719]/80 to-transparent pointer-events-none z-10 hero-edge-blend-right"
         />
 
         {/* Atmospheric Gold Scintillation Ambient Glow */}
@@ -626,36 +725,37 @@ export default function CinematicMasterExperience({
         {/* =================================================================== */}
         <div className="absolute inset-0 pointer-events-none z-30">
           {chapters.map((ch, idx) => (
+            <div
+              key={ch.id}
+              ref={(el) => { chapterRefs.current[idx] = el; }}
+              id={ch.sectionId}
+              className={`absolute inset-0 pointer-events-none will-change-transform ${ch.chapterClass} hero-chapter hero-copy`}
+              style={{
+                opacity: idx === 0 ? 1 : 0,
+                visibility: idx === 0 ? 'visible' : 'hidden',
+                transform: 'translate3d(0, 0, 0)'
+              }}
+            >
+              {/* ========================================================= */}
+              {/* TOP-LEFT / MOBILE UPPER: EDITORIAL TITLE, SUBTITLE & CTA  */}
+              {/* ========================================================= */}
               <div
-                key={ch.id}
-                ref={(el) => { chapterRefs.current[idx] = el; }}
-                id={ch.sectionId}
-                className={`absolute inset-0 pointer-events-none will-change-transform ${ch.chapterClass} hero-chapter hero-copy`}
-                style={{
-                  opacity: idx === 0 ? 1 : 0,
-                  visibility: idx === 0 ? 'visible' : 'hidden',
-                  transform: 'translate3d(0, 0, 0)'
-                }}
+                id={idx === 0 ? "razo-hero-intro" : undefined}
+                className="absolute top-[11%] sm:top-[12%] md:top-28 lg:top-32 left-0 right-0 md:left-12 lg:left-20 md:right-auto px-7 md:px-0 text-left pointer-events-auto"
               >
-                {/* ========================================================= */}
-                {/* TOP-LEFT: MAIN EDITORIAL TITLE, SUBTITLE & RECTANGULAR CTA*/}
-                {/* ========================================================= */}
-                <div
-                  id={idx === 0 ? "razo-hero-intro" : undefined}
-                  className={`absolute ${ch.positionClass} max-w-[340px] sm:max-w-[460px] lg:max-w-[520px] pointer-events-auto`}
-                >
+                <div className="max-w-[360px] mx-auto md:max-w-[460px] lg:max-w-[520px] md:mx-0">
                   {/* Eyebrow Label: RAZO DIAMONDS followed by fine horizontal gold rule */}
-                  <div className="flex items-center gap-3 mb-3 sm:mb-4">
-                    <span className="text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.28em] text-[#E5C99B] font-medium">
+                  <div className="flex items-center gap-3 mb-2.5 sm:mb-4">
+                    <span className="text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.28em] text-[#E5C99B] font-medium shrink-0">
                       {ch.eyebrow}
                     </span>
-                    <div className="h-[1px] w-12 sm:w-16 bg-[#E5C99B]/40" />
+                    <div className="h-[1px] w-16 sm:w-20 md:w-16 bg-[#E5C99B]/40" />
                   </div>
 
                   {/* Main Feature Title: Cinzel Roman serif, warm metallic gold, large caps */}
                   <h1
                     id={idx === 0 ? "razo-hero-title" : undefined}
-                    className="font-cinzel text-2xl sm:text-4xl lg:text-[42px] font-normal leading-[1.14] text-[#E5C99B] tracking-[0.06em] mb-2 sm:mb-3 drop-shadow-2xl uppercase whitespace-pre-line hero-chapter-title"
+                    className="font-cinzel text-[28px] sm:text-4xl lg:text-[42px] font-normal leading-[1.13] text-[#E5C99B] tracking-[0.06em] mb-2.5 sm:mb-3 drop-shadow-2xl uppercase whitespace-pre-line hero-chapter-title"
                   >
                     {ch.title}
                   </h1>
@@ -663,95 +763,147 @@ export default function CinematicMasterExperience({
                   {/* Subtitle: Cormorant Garamond serif italic */}
                   <p
                     id={idx === 0 ? "razo-hero-subtitle" : undefined}
-                    className="font-editorial italic text-sm sm:text-base lg:text-lg text-[#F6F1E8]/85 leading-relaxed font-light mb-5 sm:mb-6 drop-shadow hero-chapter-subtitle"
+                    className="font-editorial italic text-[15px] sm:text-base lg:text-lg text-[#F6F1E8]/90 leading-relaxed font-light mb-5 sm:mb-6 drop-shadow hero-chapter-subtitle"
                   >
                     {ch.subtitle}
                   </p>
 
-                  {/* CTA Button: Rectangular luxury outlined button with right arrow */}
-                  <div className="flex items-center gap-4">
+                  {/* CTA Button: Centered on mobile portrait, left-aligned on desktop */}
+                  <div className="flex items-center justify-center md:justify-start gap-4">
                     <button
                       onClick={onExploreCollection}
-                      className="inline-flex items-center gap-3 px-5 sm:px-6 py-2.5 border border-[#E5C99B]/60 hover:border-[#E5C99B] bg-black/25 hover:bg-[#E5C99B] text-[#E5C99B] hover:text-[#120719] text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.22em] transition-all duration-300 backdrop-blur-sm cursor-pointer hero-cta-primary shadow-sm"
+                      className="inline-flex items-center gap-3 px-6 py-2.5 border border-[#E5C99B]/60 hover:border-[#E5C99B] bg-[#120719]/35 hover:bg-[#E5C99B] text-[#E5C99B] hover:text-[#120719] text-[10px] sm:text-[11px] font-sans uppercase tracking-[0.22em] transition-all duration-300 backdrop-blur-sm cursor-pointer hero-cta-primary shadow-sm"
                     >
                       <span>{ch.ctaText}</span>
                       <span className="text-xs">→</span>
                     </button>
                   </div>
                 </div>
+              </div>
 
-                {/* ========================================================= */}
-                {/* TOP-RIGHT: FEATURE BADGE WITH PRECEDING HORIZONTAL LINE   */}
-                {/* ========================================================= */}
-                {ch.topRight && (
-                  <div className="absolute top-24 sm:top-28 lg:top-32 right-6 sm:right-12 lg:right-20 pointer-events-none hidden sm:block text-right">
-                    <div className="flex items-center justify-end gap-3 mb-1">
-                      <div className="h-[1px] w-10 sm:w-14 bg-[#E5C99B]/40" />
-                      <span className="font-cinzel text-xs sm:text-sm uppercase tracking-[0.25em] text-[#E5C99B] font-medium">
-                        {ch.topRight.label}
-                      </span>
+              {/* ========================================================= */}
+              {/* TOP-RIGHT: FEATURE BADGE WITH PRECEDING HORIZONTAL LINE   */}
+              {/* ========================================================= */}
+              {ch.topRight && (
+                <div className="absolute top-24 sm:top-28 lg:top-32 right-6 sm:right-12 lg:right-20 pointer-events-none hidden md:block text-right">
+                  <div className="flex items-center justify-end gap-3 mb-1">
+                    <div className="h-[1px] w-10 sm:w-14 bg-[#E5C99B]/40" />
+                    <span className="font-cinzel text-xs sm:text-sm uppercase tracking-[0.25em] text-[#E5C99B] font-medium">
+                      {ch.topRight.label}
+                    </span>
+                  </div>
+                  <p className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/75">
+                    {ch.topRight.desc}
+                  </p>
+                </div>
+              )}
+
+              {/* ========================================================= */}
+              {/* MOBILE BOTTOM 2-COLUMN CALLOUT BAR                        */}
+              {/* ========================================================= */}
+              {(ch.bottomLeft || ch.bottomRight) && (
+                <div className="flex md:hidden absolute bottom-5 left-4 right-4 items-center justify-center pointer-events-none">
+                  <div className="flex items-center w-full max-w-[360px] mx-auto">
+                    {ch.bottomLeft && (
+                      <div className="flex-1 flex items-start justify-center gap-2.5 pr-3">
+                        <div className="mt-0.5 text-[#E5C99B] shrink-0">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+                            <path d="M6 3h12l4 7-10 11L2 10l4-7z" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M2 10h20" strokeLinecap="round" strokeLinejoin="round" />
+                            <path d="M12 21L8 10l2-7h4l2 7-4 11z" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-sans text-[9px] uppercase tracking-[0.18em] text-[#E5C99B] font-semibold leading-tight truncate">
+                            {ch.bottomLeft.title}
+                          </div>
+                          <div className="font-editorial italic text-[12px] text-[#F6F1E8]/85 leading-snug truncate">
+                            {ch.bottomLeft.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="w-[1px] h-7 bg-[#E5C99B]/25 shrink-0" />
+
+                    {ch.bottomRight && (
+                      <div className="flex-1 flex items-start justify-center gap-2.5 pl-3 pointer-events-auto">
+                        <div className="mt-0.5 text-[#E5C99B] shrink-0">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+                            <circle cx="12" cy="14" r="7" />
+                            <path d="M10 7L12 4L14 7" strokeLinecap="round" strokeLinejoin="round" />
+                            <circle cx="12" cy="4" r="1" fill="currentColor" />
+                          </svg>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-sans text-[9px] uppercase tracking-[0.18em] text-[#E5C99B] font-semibold leading-tight truncate">
+                            {ch.bottomRight.title}
+                          </div>
+                          <div className="font-editorial italic text-[12px] text-[#F6F1E8]/85 leading-snug truncate">
+                            {ch.bottomRight.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ========================================================= */}
+              {/* BOTTOM-LEFT: DIAMOND CENTERPIECE MATERIAL CALLOUT (DESKTOP) */}
+              {/* ========================================================= */}
+              {ch.bottomLeft && (
+                <div className="absolute bottom-10 sm:bottom-14 left-6 sm:left-12 lg:left-20 pointer-events-none hidden md:flex items-start gap-3.5 max-w-[280px]">
+                  <div className="mt-0.5 text-[#E5C99B] shrink-0">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+                      <path d="M6 3h12l4 7-10 11L2 10l4-7z" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M2 10h20" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M12 21L8 10l2-7h4l2 7-4 11z" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="font-sans text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#E5C99B] font-semibold">
+                      {ch.bottomLeft.title}
                     </div>
-                    <p className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/75">
-                      {ch.topRight.desc}
+                    <div className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/90">
+                      {ch.bottomLeft.subtitle}
+                    </div>
+                    <p className="font-sans text-[10px] text-[#F6F1E8]/60 leading-relaxed pt-0.5">
+                      {ch.bottomLeft.desc}
                     </p>
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* ========================================================= */}
-                {/* BOTTOM-LEFT: DIAMOND CENTERPIECE MATERIAL CALLOUT         */}
-                {/* ========================================================= */}
-                {ch.bottomLeft && (
-                  <div className="absolute bottom-10 sm:bottom-14 left-6 sm:left-12 lg:left-20 pointer-events-none hidden md:flex items-start gap-3.5 max-w-[280px]">
-                    <div className="mt-0.5 text-[#E5C99B] shrink-0">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-                        <path d="M6 3h12l4 7-10 11L2 10l4-7z" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M2 10h20" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M12 21L8 10l2-7h4l2 7-4 11z" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                    <div className="space-y-0.5">
-                      <div className="font-sans text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#E5C99B] font-semibold">
-                        {ch.bottomLeft.title}
-                      </div>
-                      <div className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/90">
-                        {ch.bottomLeft.subtitle}
-                      </div>
-                      <p className="font-sans text-[10px] text-[#F6F1E8]/60 leading-relaxed pt-0.5">
-                        {ch.bottomLeft.desc}
-                      </p>
-                    </div>
+              {/* ========================================================= */}
+              {/* BOTTOM-RIGHT: PRECIOUS METAL SETTING CALLOUT (DESKTOP)    */}
+              {/* ========================================================= */}
+              {ch.bottomRight && (
+                <div
+                  id={idx === 0 ? "razo-diamond-details" : undefined}
+                  className="absolute bottom-10 sm:bottom-14 right-6 sm:right-12 lg:right-20 pointer-events-auto hidden md:flex items-start gap-3.5 max-w-[280px] hero-detail-panel"
+                >
+                  <div className="mt-0.5 text-[#E5C99B] shrink-0">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
+                      <circle cx="12" cy="14" r="7" />
+                      <path d="M10 7L12 4L14 7" strokeLinecap="round" strokeLinejoin="round" />
+                      <circle cx="12" cy="4" r="1" fill="currentColor" />
+                    </svg>
                   </div>
-                )}
-
-                {/* ========================================================= */}
-                {/* BOTTOM-RIGHT: PRECIOUS METAL SETTING MATERIAL CALLOUT     */}
-                {/* ========================================================= */}
-                {ch.bottomRight && (
-                  <div
-                    id={idx === 0 ? "razo-diamond-details" : undefined}
-                    className="absolute bottom-10 sm:bottom-14 right-6 sm:right-12 lg:right-20 pointer-events-auto hidden md:flex items-start gap-3.5 max-w-[280px] hero-detail-panel"
-                  >
-                    <div className="mt-0.5 text-[#E5C99B] shrink-0">
-                      <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2">
-                        <circle cx="12" cy="14" r="7" />
-                        <path d="M10 7L12 4L14 7" strokeLinecap="round" strokeLinejoin="round" />
-                        <circle cx="12" cy="4" r="1" fill="currentColor" />
-                      </svg>
+                  <div className="space-y-0.5">
+                    <div className="font-sans text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#E5C99B] font-semibold hero-detail-label">
+                      {ch.bottomRight.title}
                     </div>
-                    <div className="space-y-0.5">
-                      <div className="font-sans text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#E5C99B] font-semibold hero-detail-label">
-                        {ch.bottomRight.title}
-                      </div>
-                      <div className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/90 hero-detail-description">
-                        {ch.bottomRight.subtitle}
-                      </div>
-                      <p className="font-sans text-[10px] text-[#F6F1E8]/60 leading-relaxed pt-0.5">
-                        {ch.bottomRight.desc}
-                      </p>
+                    <div className="font-editorial italic text-xs sm:text-sm text-[#F6F1E8]/90 hero-detail-description">
+                      {ch.bottomRight.subtitle}
                     </div>
+                    <p className="font-sans text-[10px] text-[#F6F1E8]/60 leading-relaxed pt-0.5">
+                      {ch.bottomRight.desc}
+                    </p>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
+            </div>
           ))}
         </div>
 
@@ -761,7 +913,7 @@ export default function CinematicMasterExperience({
         <div
           ref={indicatorRef}
           id="razo-scroll-indicator"
-          className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center hero-scroll-indicator scroll-sequence-progress pointer-events-auto select-none transition-opacity duration-200"
+          className="absolute bottom-[86px] md:bottom-8 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center hero-scroll-indicator scroll-sequence-progress pointer-events-auto select-none transition-opacity duration-200 whitespace-nowrap"
         >
           <button
             id="razo-scroll-prompt"
@@ -770,11 +922,14 @@ export default function CinematicMasterExperience({
             title="Click to advance to the next chapter of craftsmanship"
             aria-label="Scroll to next chapter"
           >
-            <span className="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.3em] text-[#E5C99B]/80 group-hover:text-[#E5C99B] font-medium transition-colors hero-scroll-text">
+            <span className="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.28em] text-[#E5C99B]/85 group-hover:text-[#E5C99B] font-medium transition-colors hero-scroll-text">
               SCROLL TO DISCOVER
             </span>
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5C99B]/50 group-hover:border-[#E5C99B] group-hover:bg-[#E5C99B]/20 flex items-center justify-center text-[#E5C99B] group-hover:scale-110 transition-all shadow-[0_0_15px_rgba(229,201,155,0.25)]">
-              <ArrowDown className="w-3.5 h-3.5 animate-bounce hero-scroll-icon" />
+            <div className="relative flex flex-col items-center">
+              <span className="w-[1px] h-2 bg-[#E5C99B]/45 -mb-1 md:hidden" aria-hidden="true" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[#E5C99B]/55 group-hover:border-[#E5C99B] group-hover:bg-[#E5C99B]/20 flex items-center justify-center text-[#E5C99B] group-hover:scale-110 transition-all shadow-[0_0_15px_rgba(229,201,155,0.25)]">
+                <ArrowDown className="w-3.5 h-3.5 animate-bounce hero-scroll-icon" />
+              </div>
             </div>
           </button>
         </div>

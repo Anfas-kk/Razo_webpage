@@ -244,10 +244,10 @@ export default function CategoryPage({
               </div>
             </div>
 
-            {/* Product Cards Grid: 3-Column matching Reference Image */}
+            {/* Product Cards Grid: 2-Column on Mobile, 3-Column on Desktop */}
             <div
               id="razo-category-products-grid"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 category-products-grid"
+              className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 category-products-grid"
             >
               {filteredProducts.map((product) => (
                 <div
@@ -277,7 +277,7 @@ export default function CategoryPage({
 
                     {/* Tag Badge */}
                     {product.tag && (
-                      <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-[#0D0315]/80 border border-[#E5C99B]/30 text-[9px] uppercase tracking-[0.2em] text-[#E5C99B]">
+                      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#0D0315]/80 border border-[#E5C99B]/30 text-[7px] sm:text-[9px] uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E5C99B] max-w-[calc(100%-1rem)] truncate">
                         {product.tag}
                       </div>
                     )}
@@ -286,23 +286,23 @@ export default function CategoryPage({
                   {/* Card Bottom Area: Matching "The Solitaire ♡" minimal styling from image */}
                   <div
                     id={`razo-card-content-${product.id}`}
-                    className="p-4 sm:p-5 flex flex-col justify-between gap-3 bg-[#14061F] category-card-content"
+                    className="p-2.5 sm:p-5 flex-1 flex flex-col justify-between gap-2 sm:gap-3 bg-[#14061F] category-card-content"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h3
                         id={`razo-card-title-${product.id}`}
-                        className="font-cinzel text-xs sm:text-sm font-medium tracking-[0.15em] text-[#F6F1E8] group-hover:text-[#E5C99B] transition-colors truncate category-card-title"
+                        className="font-cinzel text-[11px] sm:text-sm font-medium tracking-[0.06em] sm:tracking-[0.15em] text-[#F6F1E8] group-hover:text-[#E5C99B] transition-colors line-clamp-2 sm:line-clamp-1 leading-snug category-card-title"
                         title={product.name}
                       >
                         {product.name}
                       </h3>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-[#E5C99B]/10 text-xs font-sans">
-                      <span className="font-semibold text-[#E5C99B] tracking-wider">
+                    <div className="flex items-center justify-between gap-1.5 flex-wrap pt-2 border-t border-[#E5C99B]/10 text-[11px] sm:text-xs font-sans">
+                      <span className="font-semibold text-[#E5C99B] tracking-normal sm:tracking-wider whitespace-nowrap">
                         {product.price}
                       </span>
-                      <span className="text-[10px] uppercase tracking-[0.2em] text-[#F6F1E8]/50 group-hover:text-[#E5C99B] transition-colors font-medium">
+                      <span className="text-[8px] sm:text-[10px] uppercase tracking-[0.08em] sm:tracking-[0.2em] text-[#F6F1E8]/55 group-hover:text-[#E5C99B] transition-colors font-medium whitespace-nowrap">
                         View Details →
                       </span>
                     </div>
